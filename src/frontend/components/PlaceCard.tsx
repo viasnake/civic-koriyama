@@ -1,14 +1,14 @@
 import { ExternalLink, MapPin, Phone } from "lucide-react";
 import { Link } from "react-router-dom";
 import type { Place } from "../../shared/types";
-import { googleMapsUrl } from "../lib/format";
+import { formatPlaceCategory, googleMapsUrl } from "../lib/format";
 
 export function PlaceCard({ place, showMapLink = true }: { place: Place; showMapLink?: boolean }) {
   const mapsUrl = googleMapsUrl(place);
 
   return (
     <article className="place-card">
-      <div className="card-kicker">{place.categoryLabel}</div>
+      <div className="card-kicker">{formatPlaceCategory(place.categoryLabel)}</div>
       <h3>
         <Link to={`/place/${encodeURIComponent(place.id)}`}>{place.name}</Link>
       </h3>

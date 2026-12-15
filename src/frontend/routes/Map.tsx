@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { List, Map as MapIcon, MapPin, Phone } from "lucide-react";
+import { ChevronRight, List, Map as MapIcon, MapPin, Phone } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import type { FeatureCollection, Place, PlaceListData, SearchIndexData } from "../../shared/types";
@@ -7,11 +7,13 @@ import MapCanvas from "../components/MapCanvas";
 import { PlaceDetailSheet } from "../components/PlaceDetailSheet";
 import { CardSkeleton, EmptyState, SectionError } from "../components/Section";
 import { placeCategories } from "../lib/constants";
+import { formatPlaceCategory } from "../lib/format";
 import { searchLocalItems } from "../lib/localSearch";
 import { largestUncoveredRect, type SafeRect } from "../lib/mapSafeArea";
 import { filterMapFeatures, mapEligiblePlaceIds, placeMatchesCategory } from "../lib/placeMatching";
 import { generatedFiles, getGeneratedJson } from "../lib/staticDataClient";
 import { EMPTY_PREPARED_SEARCH_INDEX, prepareSearchIndex } from "../lib/searchMatcher";
+import "../styles/map-desk.css";
 
 const mapListPageSize = 60;
 type MapView = "list" | "map";
@@ -28,7 +30,6 @@ export default function MapPage() {
   const mapListPanelRef = useRef<HTMLElement | null>(null);
   const mapStageRef = useRef<HTMLDivElement | null>(null);
   const mapDetailRef = useRef<HTMLDivElement | null>(null);
-  const pendingFocusIdRef = useRef<string | null>(null);
   const [mapSafeRect, setMapSafeRect] = useState<SafeRect | undefined>();
   const [mapLayoutVersion, setMapLayoutVersion] = useState(0);
 
@@ -74,26 +75,20 @@ export default function MapPage() {
   );
   const selectedPlace = filteredPlaces.find((place) => place.id === selectedId);
   const visiblePlaces = filteredPlaces.slice(0, visibleListCount);
+  const loading = geoQuery.isLoading || placesQuery.isLoading || indexQuery.isLoading;
+  const failed = geoQuery.isError || placesQuery.isError || indexQuery.isError;
 
   useEffect(() => setVisibleListCount(mapListPageSize), [category, query]);
   useEffect(() => {
-    if (selectedPlace) {
-      requestAnimationFrame(() => selectedHeadingRef.current?.focus());
+    if (selectedPlace && view === "map") {
+      const frame = requestAnimationFrame(() => selectedHeadingRef.current?.focus());
+      return () => cancelAnimationFrame(frame);
     }
-  }, [selectedPlace]);
-
-  useEffect(() => {
-    if (selectedId || !pendingFocusIdRef.current) {
-      return;
+    if (!selectedId && selectionOriginRef.current) {
+      selectionOriginRef.current.focus();
+      selectionOriginRef.current = null;
     }
-
-    const originId = pendingFocusIdRef.current;
-    const origin = document.querySelector<HTMLButtonElement>(`[data-place-id="${originId}"]`);
-    if (origin) {
-      origin.focus();
-      pendingFocusIdRef.current = null;
-    }
-  }, [matchingIds, selectedId, view]);
+  }, [selectedId, selectedPlace, view]);
 
   useEffect(() => {
     const panel = mapListPanelRef.current;
@@ -102,7 +97,7 @@ export default function MapPage() {
     }
 
     const updateAvailableHeight = () => {
-      if (window.innerWidth >= 720 || view !== "list") {
+      if (window.innerWidth >= 960 || view !== "list") {
         panel.style.removeProperty("--map-list-available-height");
         return;
       }
@@ -180,37 +175,53 @@ export default function MapPage() {
 
   const handleSelect = useCallback((id: string, origin?: HTMLButtonElement) => {
     selectionOriginRef.current = origin ?? null;
-    updateParams({ selected: id, ...(origin ? { view: "map" } : {}) });
+    updateParams({ selected: id, view: "map" });
   }, [updateParams]);
   const handleCloseDetail = useCallback(() => {
-    const originId = selectionOriginRef.current?.dataset.placeId;
-    pendingFocusIdRef.current = originId ?? null;
-    updateParams({ selected: undefined, view: selectionOriginRef.current ? "list" : undefined });
+    const fromList = Boolean(selectionOriginRef.current);
+    updateParams({ selected: undefined, view: fromList ? "list" : "map" });
+    if (!fromList) mapStageRef.current?.querySelector<HTMLElement>(".map-canvas")?.focus();
   }, [updateParams]);
+
+  const changeFilter = (nextCategory: string, nextQuery = query) => {
+    selectionOriginRef.current = null;
+    updateParams({ category: nextCategory === "all" ? undefined : nextCategory, q: nextQuery, selected: undefined });
+  };
 
   return (
     <div className="page page--map">
-      <header className="compact-head">
-        <p className="page-kicker">施設マップ</p>
-        <h1>{query ? `「${query}」の施設` : "施設を地図から探す"}</h1>
-        <p>{matchingIds.size.toLocaleString("ja-JP")}施設を表示しています。地図の位置は目安です。</p>
+      <header className="compact-head map-desk">
+        {query ? (
+          <div className="map-desk__title">
+            <h1>「{query}」の施設</h1>
+            <button type="button" onClick={() => changeFilter(category, "")}>検索語を解除</button>
+          </div>
+        ) : <h1 className="sr-only">地図</h1>}
+        <div className="map-filter-bar">
+          <label htmlFor="map-category">カテゴリで絞り込む</label>
+          <select id="map-category" value={category} onChange={(event) => changeFilter(event.target.value)}>
+            {placeCategories.map((item) => <option value={item.id} key={item.id}>{item.label}</option>)}
+          </select>
+          <p role="status">
+            {loading ? "読み込み中…" : failed ? null : (
+              <><strong>{matchingIds.size.toLocaleString("ja-JP")}</strong>施設{visiblePlaces.length < matchingIds.size ? "が該当" : "を表示しています。"}</>
+            )}
+          </p>
+          <div className="map-view-switch" role="group" aria-label="表示方法">
+            <button type="button" className={view === "list" ? "is-active" : ""} aria-pressed={view === "list"} onClick={() => updateParams({ view: "list", selected: undefined })}><List aria-hidden="true" size={17} />一覧</button>
+            <button type="button" className={view === "map" ? "is-active" : ""} aria-pressed={view === "map"} onClick={() => updateParams({ view: "map" })}><MapIcon aria-hidden="true" size={17} />地図</button>
+          </div>
+        </div>
       </header>
 
-      <div className="map-filter-bar">
-        <label htmlFor="map-category">カテゴリで絞り込む</label>
-        <select id="map-category" value={category} onChange={(event) => updateParams({ category: event.target.value === "all" ? undefined : event.target.value, selected: undefined })}>
-          {placeCategories.map((item) => <option value={item.id} key={item.id}>{item.label}</option>)}
-        </select>
-        <div className="map-view-switch" role="group" aria-label="表示方法">
-          <button type="button" className={view === "list" ? "is-active" : ""} aria-pressed={view === "list"} onClick={() => updateParams({ view: "list" })}><List aria-hidden="true" size={17} />一覧</button>
-          <button type="button" className={view === "map" ? "is-active" : ""} aria-pressed={view === "map"} onClick={() => updateParams({ view: "map" })}><MapIcon aria-hidden="true" size={17} />地図</button>
-        </div>
-      </div>
-
-      {geoQuery.isLoading || placesQuery.isLoading || indexQuery.isLoading ? <CardSkeleton /> : null}
-      {geoQuery.isError || placesQuery.isError || indexQuery.isError ? <SectionError message="施設データを取得できませんでした。" /> : null}
-      {!geoQuery.isLoading && !placesQuery.isLoading && !indexQuery.isLoading && matchingIds.size === 0 ? (
-        <EmptyState title="該当する施設がありません">カテゴリや検索語を変えて、もう一度試してください。</EmptyState>
+      {loading ? <CardSkeleton /> : null}
+      {failed ? <SectionError message="施設データを取得できませんでした。" /> : null}
+      {!loading && !failed && matchingIds.size === 0 ? (
+        <EmptyState title="該当する施設がありません">
+          {query || category !== "all" ? (
+            <button className="map-reset" type="button" onClick={() => changeFilter("all", "")}>すべての施設を表示</button>
+          ) : null}
+        </EmptyState>
       ) : null}
 
       {matchingIds.size > 0 ? (
@@ -218,7 +229,7 @@ export default function MapPage() {
           <div className="map-layout__map">
             <div ref={mapStageRef} className="map-stage">
               <MapCanvas collection={{ type: "FeatureCollection", features: filteredFeatures }} category="all" selectedId={selectedId} onSelect={handleSelect} active={view === "map"} safeRect={mapSafeRect} onMapReady={() => setMapLayoutVersion((version) => version + 1)} />
-              <p className="map-stage__notice">地図の位置は目安です。訪問前に公式情報を確認してください。</p>
+              <p className="map-stage__notice">施設の位置は目安です。</p>
               {selectedId ? (
                 <div ref={mapDetailRef} className="map-detail-popover">
                   <PlaceDetailSheet place={selectedPlace} isLoading={placesQuery.isLoading} errorMessage={selectedPlace ? undefined : "地点の詳細を取得できませんでした。"} onClose={handleCloseDetail} variant="compact" headingRef={selectedHeadingRef} />
@@ -227,7 +238,10 @@ export default function MapPage() {
             </div>
           </div>
           <aside ref={mapListPanelRef} className="map-list-panel" aria-label="施設一覧">
-            <div className="map-list-panel__head"><h2>施設一覧</h2><p>{matchingIds.size.toLocaleString("ja-JP")}件</p></div>
+            <div className="map-list-panel__head">
+              <h2>施設一覧</h2>
+              {visiblePlaces.length < filteredPlaces.length ? <p>{visiblePlaces.length.toLocaleString("ja-JP")}件まで表示</p> : null}
+            </div>
             <div className="map-place-list">
               {visiblePlaces.map((place) => (
                 <MapPlaceRow key={place.id} place={place} selected={selectedId === place.id} onSelect={(button) => handleSelect(place.id, button)} />
@@ -253,8 +267,8 @@ function sameSafeRect(left: SafeRect | undefined, right: SafeRect | undefined): 
 function MapPlaceRow({ place, selected, onSelect }: { place: Place; selected: boolean; onSelect: (button: HTMLButtonElement) => void }) {
   return (
     <button type="button" data-place-id={place.id} className={`map-place-select${selected ? " is-selected" : ""}`} aria-pressed={selected} onClick={(event) => onSelect(event.currentTarget)}>
-      <span className="card-kicker">{place.categoryLabel}</span>
-      <span className="map-place-select__name">{place.name}</span>
+      <span className="card-kicker">{formatPlaceCategory(place.categoryLabel)}</span>
+      <span className="map-place-select__name">{place.name}<ChevronRight aria-hidden="true" size={17} /></span>
       {place.address ? <span className="card-line"><MapPin aria-hidden="true" size={16} />{place.address}</span> : null}
       {place.phone ? <span className="card-line"><Phone aria-hidden="true" size={16} />{place.phone}</span> : null}
     </button>

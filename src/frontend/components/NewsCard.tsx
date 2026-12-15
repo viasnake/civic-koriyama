@@ -22,7 +22,7 @@ export function NewsCard({ entry, className, highlightRanges, tagHighlightRanges
     <Link to={entry.link}>{title}</Link>
   ) : (
     <a href={entry.link} target="_blank" rel="noreferrer">
-      {title}
+      <span>{title}</span>
       <span className="sr-only">（新しいタブで開きます）</span>
       <ExternalLink aria-hidden="true" size={15} />
     </a>

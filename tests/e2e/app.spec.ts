@@ -64,7 +64,8 @@ test.describe("visual regression", () => {
     test(`home ${viewport.name}`, async ({ page }) => {
       await page.setViewportSize(viewport);
       await page.goto("/");
-      await expect(page.getByRole("heading", { name: "郡山で必要な情報を、すぐに。" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "郡山市の生活情報" })).toHaveCount(1);
+      await expect(page.locator(".civic-bulletin .civic-notices a").first()).toBeVisible();
       await expect(page).toHaveScreenshot(`home-${viewport.name}.png`, {
         fullPage: true,
         animations: "disabled"
@@ -74,17 +75,68 @@ test.describe("visual regression", () => {
 });
 
 test.describe("accessibility", () => {
-  const routes = ["/", "/news", "/search?type=place&category=aed", "/map?category=aed"];
+  const routes = ["/", "/news", "/search?type=place&category=aed", "/map?category=aed", "/about"];
 
   for (const route of routes) {
     test(`axe ${route}`, async ({ page }) => {
       await page.goto(route);
       await page.locator("main").waitFor();
-      const results = await new AxeBuilder({ page }).include("main").analyze();
+      const results = await new AxeBuilder({ page }).include("main").include("footer").analyze();
 
       expect(results.violations).toEqual([]);
     });
   }
+});
+
+test("home puts search and topic shortcuts within reach on a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const field = page.getByRole("searchbox");
+  const submit = page.getByRole("button", { name: "検索", exact: true });
+  await expect(field).toBeInViewport({ ratio: 1 });
+  await expect(submit).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("heading", { name: "お知らせ", exact: true })).toBeInViewport();
+  await expect(page.locator(".site-header")).toBeHidden();
+  await expect(page.locator(".site-header a").filter({ hasText: "Civic Koriyama" })).toHaveCount(0);
+
+  await field.fill("ごみ");
+  await field.press("Enter");
+  await expect(page.getByRole("link", { name: /ごみ\s*収集日の変更/ })).toBeVisible();
+  await page.goBack();
+
+  const shortcut = page.getByRole("link", { name: "子育て", exact: true });
+  await expect(shortcut).toBeInViewport({ ratio: 1 });
+  await shortcut.click();
+  await expect(page).toHaveURL(/q=%E5%AD%90%E8%82%B2%E3%81%A6/);
+});
+
+test("home gives current notices priority without pulling in the full search index", async ({ page }) => {
+  const home = JSON.parse(await readFile(resolve(generatedFixtureDir, "home.json"), "utf8"));
+  const newest = { ...home.news[0], id: "newest", title: "新しいお知らせ", link: "/news/01", canonicalUrl: undefined, publishedAt: "2026-06-30T00:00:00Z" };
+  const older = { ...newest, id: "older", title: "過去のお知らせ", link: "/news/02", publishedAt: "2026-06-15T00:00:00Z" };
+  home.news = [older, newest];
+  home.featured_topics = [older];
+  await page.route("**/generated/home.json", (route) => route.fulfill({ json: home }));
+  const indexRequests: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().endsWith("/generated/search-index.json")) indexRequests.push(request.url());
+  });
+  await page.goto("/");
+  const notices = page.locator(".civic-bulletin .civic-notices a");
+  await expect(notices).toHaveCount(2);
+  await expect(notices.nth(0)).toContainText("新しいお知らせ");
+  await expect(notices.nth(1)).toContainText("過去のお知らせ");
+  await expect(page.getByRole("heading", { name: "ピックアップ" })).toHaveCount(0);
+  expect(indexRequests).toEqual([]);
+});
+
+test("home opens an AED map without entering a keyword", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.getByRole("link", { name: "AED", exact: true }).click();
+  await expect(page).toHaveURL(/map\?category=aed&view=map/);
+  await expect(page.locator("#map-category")).toHaveValue("aed");
+  await expect(page.getByRole("button", { name: "地図" })).toHaveAttribute("aria-pressed", "true");
 });
 
 test("news renders 24 items first and loads 24 more", async ({ page }) => {
@@ -99,6 +151,32 @@ test("news renders 24 items first and loads 24 more", async ({ page }) => {
   await expect(page.getByRole("button", { name: "防災" })).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("heading", { name: "防災のお知らせ 5件" })).toBeVisible();
   await expect(page.locator(".news-card")).toHaveCount(5);
+});
+
+test("mobile news uses one category control and keeps the selection in the URL", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/news");
+  const category = page.getByRole("combobox", { name: "カテゴリで絞り込む" });
+  await expect(category).toBeVisible();
+  await expect(page.getByRole("group", { name: "お知らせカテゴリ" })).toHaveCount(0);
+  await category.selectOption("disaster");
+  await expect(page).toHaveURL(/category=disaster/);
+  await expect(page.getByRole("heading", { name: "防災のお知らせ 5件" })).toBeVisible();
+  await page.reload();
+  await expect(category).toHaveValue("disaster");
+});
+
+test("search scopes keep the query and support browser back", async ({ page }) => {
+  await page.goto("/search?q=熱中症");
+  const scopes = page.getByRole("navigation", { name: "検索対象" });
+  await expect(scopes.getByRole("link", { name: /すべて/ })).toHaveAttribute("aria-current", "page");
+  await scopes.getByRole("link", { name: /施設/ }).click();
+  await expect(page).toHaveURL(/type=place/);
+  await expect(page.getByRole("searchbox")).toHaveValue("熱中症");
+  await expect(page.getByText("見つかりませんでした", { exact: true })).toBeVisible();
+  await page.goBack();
+  await expect(scopes.getByRole("link", { name: /すべて/ })).toHaveAttribute("aria-current", "page");
+  await expect(page.locator(".news-card")).toHaveCount(1);
 });
 
 test("news card click target covers the card", async ({ page }) => {
@@ -185,12 +263,17 @@ test("category-only search does not load query-dependent official results", asyn
 });
 
 test("free text search can be limited to news", async ({ page }) => {
+  const geodataRequests: string[] = [];
+  page.on("request", (request) => {
+    if (/\/generated\/places\.(json|geojson)$/.test(request.url())) geodataRequests.push(request.url());
+  });
   await page.goto("/search?q=熱中症&type=news");
 
   await expect(page.getByRole("heading", { name: "関連する情報 1件" })).toBeVisible();
   await expect(page.locator(".news-card")).toHaveCount(1);
   await expect(page.locator(".news-card mark").first()).toHaveText("熱中症");
   await expect(page.locator(".place-card")).toHaveCount(0);
+  expect(geodataRequests).toEqual([]);
 });
 
 test("tag-only search highlights the matching news tag", async ({ page }) => {
@@ -560,11 +643,23 @@ function bruteForceLargestUncoveredRect(width: number, height: number, obstacles
   return best;
 }
 
+test("mobile map attribution remains visible above the navigation", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/map?category=aed&view=map");
+  const attribution = page.locator(".leaflet-control-attribution");
+  await expect(attribution).toBeInViewport({ ratio: 1 });
+  const bounds = await attribution.boundingBox();
+  const navigation = await page.locator(".bottom-nav").boundingBox();
+  expect(bounds).not.toBeNull();
+  expect(navigation).not.toBeNull();
+  expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(navigation!.y);
+});
+
 test("map list selects a place on the same page", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/map?category=aed");
 
-  await expect(page.getByText("2施設を表示しています。地図の位置は目安です。")).toBeVisible();
+  await expect(page.getByText("2施設を表示しています。")).toBeVisible();
   await expect(page.getByRole("group", { name: "表示方法" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "施設一覧" })).toBeVisible();
   await expect(page.locator(".map-place-select")).toHaveCount(2);
@@ -603,6 +698,26 @@ test("selected mobile marker stays inside the unobscured map area", async ({ pag
   }
 
   expect(errors).toEqual([]);
+});
+
+test("short mobile maps fit a long place detail without hiding attribution", async ({ page }) => {
+  const fixture = JSON.parse(await readFile(resolve(generatedFixtureDir, "places.json"), "utf8"));
+  Object.assign(fixture.places.find((place: { id: string }) => place.id === "place_aed_1"), {
+    name: "郡山駅前公共施設・子育てセンター郡山駅前事務所",
+    phone: "024-123-4567",
+    address: "郡山市駅前一丁目1-1 ○○ビル3階"
+  });
+  await page.route("**/generated/places.json", (route) => route.fulfill({ json: fixture }));
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/map?category=aed&view=list");
+  await page.locator('[data-place-id="place_aed_1"]').click();
+  await expect(page.locator(".map-detail-popover h2")).toBeFocused();
+  await expect.poll(async () => (await selectedMapGeometry(page)).markerCenterHit).toBe(true);
+  const detail = await page.locator(".map-detail-popover .detail-sheet").boundingBox();
+  const attribution = await page.locator(".leaflet-control-attribution").boundingBox();
+  expect(detail).not.toBeNull();
+  expect(attribution).not.toBeNull();
+  expect(detail!.y + detail!.height).toBeLessThanOrEqual(attribution!.y);
 });
 
 test("map selection survives deterministic marker replacement stress without Leaflet errors", async ({ page }) => {
@@ -657,7 +772,7 @@ test("map free-text query keeps the search place set and URL view state", async 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/map?q=ごみ");
   await expect(page.getByRole("heading", { name: "「ごみ」の施設" })).toBeVisible();
-  await expect(page.getByText("0施設を表示しています。地図の位置は目安です。")).toBeVisible();
+  await expect(page.getByText("0施設を表示しています。")).toBeVisible();
   await expect(page.locator(".map-place-select")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "地図" })).toBeVisible();
   await expect(page.getByText("なごみ保育園", { exact: true })).toHaveCount(0);
@@ -716,6 +831,25 @@ test("news date group rows keep category metadata without repeating the group da
   expect(repeatedDates).toEqual([]);
 });
 
+test("news separates dates by Tokyo day without adding weekdays", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const news = JSON.parse(await readFile(resolve(generatedFixtureDir, "news.json"), "utf8"));
+  news.entries = ["2026-12-31T15:00:00Z", "2026-12-31T14:59:59Z"].map((publishedAt, index) => ({
+    ...news.entries[0], id: `year-edge-${index}`, link: `https://example.com/${index}`, title: `edge ${index}`, publishedAt
+  }));
+  await page.route("**/generated/news.json", (route) => route.fulfill({ json: news }));
+  await page.goto("/news");
+  const dates = page.locator(".news-date-group time");
+  await expect(dates.nth(0)).toHaveAttribute("datetime", "2027-01-01");
+  await expect(dates.nth(0).locator("[aria-hidden]")).toHaveText("1月1日");
+  await expect(dates.nth(1)).toHaveAttribute("datetime", "2026-12-31");
+  await expect(dates.nth(1).locator("[aria-hidden]")).toHaveText("2026年12月31日");
+  const gap = await page.locator(".news-date-group").evaluateAll(([first, second]) =>
+    second.getBoundingClientRect().top - first.getBoundingClientRect().bottom
+  );
+  expect(gap).toBeGreaterThanOrEqual(20);
+});
+
 test("skip link is hidden in normal map state and visible only when focused", async ({ page }) => {
   await page.goto("/map?category=aed");
   await expect(page.locator(".map-place-select").first()).toBeVisible();
@@ -724,23 +858,26 @@ test("skip link is hidden in normal map state and visible only when focused", as
   await expect(page.locator(".skip-link")).toBeFocused();
 });
 
-test("data collection failures do not create a warning banner", async ({ page }) => {
-  const homeFixture = JSON.parse(await readFile(resolve(generatedFixtureDir, "home.json"), "utf8")) as { health: { status: string } };
-  const buildMetaFixture = JSON.parse(await readFile(resolve(generatedFixtureDir, "build-meta.json"), "utf8")) as {
-    status: string;
-    warnings: string[];
-  };
-  homeFixture.health.status = "degraded";
-  buildMetaFixture.status = "stale";
-  buildMetaFixture.warnings = ["expected scraping failure"];
-  await page.route("**/generated/home.json", (route) => route.fulfill({ json: homeFixture }));
-  await page.route("**/generated/build-meta.json", (route) => route.fulfill({ json: buildMetaFixture }));
-  await page.goto("/");
-  await expect(page.locator(".data-status--degraded")).toHaveCount(0);
-  await expect(page.getByText("一部の情報を確認できません")).toHaveCount(0);
-  const updateStatus = page.locator(".data-status--quiet");
-  await expect(updateStatus).toBeVisible();
-  await expect(updateStatus).toContainText("データは定期的に更新しています。最終取得");
+test("footer identifies the unofficial site and links to About without fetching build metadata", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  const metadataRequests: string[] = [];
+  page.on("request", (request) => {
+    if (new URL(request.url()).pathname === "/generated/build-meta.json") {
+      metadataRequests.push(request.url());
+    }
+  });
+  await page.goto("/news");
+  await expect(page.locator(".news-card").first()).toBeVisible();
+  const footer = page.getByRole("contentinfo");
+  await expect(footer).toContainText("Civic Koriyama");
+  await expect(footer).toContainText("非公式サイト");
+  await expect(footer.locator("time")).toHaveCount(0);
+  await expect(footer.getByRole("link", { name: /郡山市公式サイト/ })).toHaveAttribute("href", "https://www.city.koriyama.lg.jp/");
+  await footer.getByRole("link", { name: "このサイトについて" }).click();
+  await expect(page).toHaveURL(/\/about$/);
+  await expect(page.getByRole("heading", { name: "このサイトについて" })).toBeInViewport();
+  await expect(page.getByRole("main")).not.toContainText(/最終(?:取得|更新)/);
+  expect(metadataRequests).toEqual([]);
 });
 
 async function routeGeneratedData(page: Page): Promise<void> {
