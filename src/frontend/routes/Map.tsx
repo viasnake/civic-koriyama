@@ -26,6 +26,7 @@ export default function MapPage() {
   const selectedId = params.get("selected") ?? undefined;
   const [visibleListCount, setVisibleListCount] = useState(mapListPageSize);
   const selectedHeadingRef = useRef<HTMLHeadingElement | null>(null);
+  const pendingSelectionFocusRef = useRef<string | null>(null);
   const selectionOriginRef = useRef<HTMLButtonElement | null>(null);
   const mapListPanelRef = useRef<HTMLElement | null>(null);
   const mapStageRef = useRef<HTMLDivElement | null>(null);
@@ -80,8 +81,11 @@ export default function MapPage() {
 
   useEffect(() => setVisibleListCount(mapListPageSize), [category, query]);
   useEffect(() => {
-    if (selectedPlace && view === "map") {
-      const frame = requestAnimationFrame(() => selectedHeadingRef.current?.focus());
+    if (selectedPlace && view === "map" && pendingSelectionFocusRef.current === selectedPlace.id) {
+      const frame = requestAnimationFrame(() => {
+        pendingSelectionFocusRef.current = null;
+        selectedHeadingRef.current?.focus();
+      });
       return () => cancelAnimationFrame(frame);
     }
     if (!selectedId && selectionOriginRef.current) {
@@ -175,6 +179,7 @@ export default function MapPage() {
 
   const handleSelect = useCallback((id: string, origin?: HTMLButtonElement) => {
     selectionOriginRef.current = origin ?? null;
+    pendingSelectionFocusRef.current = id;
     updateParams({ selected: id, view: "map" });
   }, [updateParams]);
   const handleCloseDetail = useCallback(() => {
