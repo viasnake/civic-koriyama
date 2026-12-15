@@ -1,22 +1,23 @@
-import { FileText, HeartPulse, Landmark, Recycle } from "lucide-react";
+import { ArrowRight, ArrowUpRight, MapPin } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
-import { useMemo } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import type { HomeData, SearchIndexData } from "../../shared/types";
-import { CardSkeleton, Section, SectionError } from "../components/Section";
-import { NewsCard } from "../components/NewsCard";
-import { PlaceCard } from "../components/PlaceCard";
+import { announcementIdentity, mergeAnnouncements, newsDateKey } from "../../shared/announcements";
+import type { HomeData, NewsEntry } from "../../shared/types";
 import { SearchBox } from "../components/SearchBox";
-import { searchSuggestions } from "../lib/constants";
-import { availableSearchSuggestions } from "../lib/localSearch";
-import { EMPTY_PREPARED_SEARCH_INDEX, prepareSearchIndex } from "../lib/searchMatcher";
+import { SectionError } from "../components/Section";
 import { generatedFiles, getGeneratedJson } from "../lib/staticDataClient";
+import "../styles/civic-desk.css";
 
-const shortcuts = [
-  { query: "手続き", label: "手続き", description: "窓口・証明書・申請", icon: FileText },
-  { query: "ごみ", label: "ごみ・環境", description: "収集日・分別・環境", icon: Recycle },
-  { query: "子育て", label: "子育て", description: "保育・相談・健診", icon: HeartPulse },
-  { query: "公共施設", label: "施設を探す", description: "図書館・窓口・AED", icon: Landmark }
+const topics = [
+  { label: "住民票・証明書", query: "住民票" },
+  { label: "ごみ・分別", query: "ごみ" },
+  { label: "子育て", query: "子育て" }
+] as const;
+
+const mapCategories = [
+  { label: "AED", id: "aed" },
+  { label: "公衆トイレ", id: "public_toilets" },
+  { label: "Wi-Fi", id: "public_wifi" }
 ] as const;
 
 export default function Home() {
@@ -26,102 +27,71 @@ export default function Home() {
     queryFn: () => getGeneratedJson<HomeData>(generatedFiles.home),
     staleTime: 5 * 60_000
   });
-  const searchIndexQuery = useQuery({
-    queryKey: ["search-index"],
-    queryFn: () => getGeneratedJson<SearchIndexData>(generatedFiles.searchIndex),
-    staleTime: 5 * 60_000
-  });
-  const home = homeQuery.data;
-  const preparedSearchIndex = useMemo(
-    () => searchIndexQuery.data?.items ? prepareSearchIndex(searchIndexQuery.data.items) : EMPTY_PREPARED_SEARCH_INDEX,
-    [searchIndexQuery.data?.items]
-  );
-  const availableSuggestions = useMemo(
-    () => availableSearchSuggestions(searchSuggestions, preparedSearchIndex),
-    [preparedSearchIndex]
-  );
-  const searchPlaceholder = availableSuggestions.length > 0
-    ? `例：${availableSuggestions.join("、")}`
-    : "キーワードで探す";
-  const featuredTopicIds = new Set(home?.featured_topics.map((entry) => entry.id) ?? []);
-  const latestNews = home?.news.filter((entry) => !featuredTopicIds.has(entry.id)).slice(0, 3) ?? [];
+  const latest = mergeAnnouncements(homeQuery.data?.news ?? []).slice(0, 6);
 
   return (
-    <div className="page page--home">
-      <header className="home-intro">
-        <div className="home-intro__identity">
-          <span className="brand-mark" aria-hidden="true">CK</span>
-          <div>
-            <p className="home-intro__name">Civic Koriyama</p>
-            <p className="home-intro__status">郡山市の公開情報を探しやすくまとめた非公式サイト</p>
-          </div>
-        </div>
-        <h1 aria-label="郡山で必要な情報を、すぐに。"><span>郡山で必要な情報を、</span>{" "}<span>すぐに。</span></h1>
-        <p className="home-intro__lead">手続き、暮らしのお知らせ、施設情報をひとつの検索欄から探せます。</p>
-        <SearchBox onSearch={(query) => query && navigate(`/search?q=${encodeURIComponent(query)}`)} placeholder={searchPlaceholder} />
-        <div className="suggestion-line" aria-label="検索候補">
-          <span>よく探される情報</span>
-          {availableSuggestions.map((suggestion) => (
-            <button
-              type="button"
-              className="suggestion-link"
-              key={suggestion}
-              onClick={() => navigate(`/search?q=${encodeURIComponent(suggestion)}`)}
-            >
-              {suggestion}
-            </button>
-          ))}
-        </div>
+    <div className="page civic-desk">
+      <header className="civic-desk__heading">
+        <h1 className="sr-only">郡山市の生活情報</h1>
+        <SearchBox placeholder="施設名・キーワード" onSearch={(query) => query && navigate(`/search?q=${encodeURIComponent(query)}`)} />
       </header>
 
-      <section className="home-shortcuts" aria-labelledby="home-shortcuts-title">
-        <div className="section__head">
-          <h2 id="home-shortcuts-title">何を探していますか？</h2>
-        </div>
-        <div className="shortcut-list">
-          {shortcuts.map((shortcut) => {
-            const Icon = shortcut.icon;
-            return (
-              <Link className="shortcut-row" key={shortcut.query} to={`/search?q=${encodeURIComponent(shortcut.query)}`}>
-                <span className="shortcut-row__icon"><Icon aria-hidden="true" size={21} /></span>
-                <span>
-                  <strong>{shortcut.label}</strong>
-                  <span>{shortcut.description}</span>
-                </span>
-              </Link>
-            );
-          })}
-        </div>
-      </section>
-
-      {home?.featured_topics.length ? (
-        <Section title="重要なお知らせ" className="home-featured">
-          <div className="featured-topic-list">
-            {home.featured_topics.map((entry) => (
-              <NewsCard key={entry.id} entry={entry} isImportant />
+      <nav className="civic-directory" aria-label="暮らしの索引">
+        <h2 className="sr-only">暮らしの手続き</h2>
+        <ul className="civic-directory__topics">
+          {topics.map(({ label, query }) => (
+            <li key={query}><Link to={`/search?q=${encodeURIComponent(query)}`}>{label}<ArrowRight size={16} aria-hidden="true" /></Link></li>
+          ))}
+        </ul>
+        <div className="civic-directory__map">
+          <Link to="/map?view=map" className="civic-directory__map-title">
+            <MapPin size={18} aria-hidden="true" />施設マップ<ArrowRight size={17} aria-hidden="true" />
+          </Link>
+          <ul aria-label="地図で見る施設の種類">
+            {mapCategories.map(({ label, id }) => (
+              <li key={id}><Link to={`/map?category=${id}&view=map`}>{label}</Link></li>
             ))}
-          </div>
-        </Section>
-      ) : null}
-      {homeQuery.isLoading ? <CardSkeleton /> : null}
+          </ul>
+        </div>
+      </nav>
 
-      <Section
-        title="最近のお知らせ"
-        className="home-news"
-        action={<Link to="/news" className="section-link">すべて見る</Link>}
-      >
+      <section className="civic-bulletin" aria-labelledby="civic-bulletin-title">
+        <div className="civic-bulletin__head">
+          <h2 id="civic-bulletin-title">お知らせ</h2>
+          <Link className="civic-bulletin__all" to="/news">すべて見る<ArrowRight size={16} aria-hidden="true" /></Link>
+        </div>
+        {homeQuery.isLoading ? <p role="status">お知らせを読み込み中…</p> : null}
         {homeQuery.isError ? <SectionError message="お知らせを取得できませんでした。公式サイトで最新情報を確認してください。" /> : null}
-        {latestNews.map((entry) => <NewsCard key={entry.id} entry={entry} />)}
-      </Section>
-
-      <Section
-        title="新しい施設"
-        className="home-places"
-        action={<Link to="/map" className="section-link">施設を地図で見る</Link>}
-      >
-        {homeQuery.isError ? <SectionError message="施設情報を取得できませんでした。" /> : null}
-        {home?.places.slice(0, 3).map((place) => <PlaceCard key={place.id} place={place} showMapLink={false} />)}
-      </Section>
+        {homeQuery.data && latest.length === 0 ? <p>現在、掲載できるお知らせはありません。</p> : null}
+        {latest.length > 0 && <NoticeList entries={latest} />}
+      </section>
     </div>
+  );
+}
+
+function NoticeList({ entries }: { entries: NewsEntry[] }) {
+  return (
+    <ul className="civic-notices">
+      {entries.map((entry) => {
+        const date = newsDateKey(entry.publishedAt);
+        const isExternal = !entry.link.startsWith("/");
+        const content = <>
+          <span className="civic-notice__meta">
+            {date === "unknown" ? <span>日付なし</span> : (
+              <time dateTime={date} aria-label={date}>{date.slice(5).replace("-", "/")}</time>
+            )}
+            <span>{entry.categoryLabel}</span>
+          </span>
+          <span className="civic-notice__title">{entry.title}</span>
+          {isExternal ? <><span className="sr-only">（新しいタブで開きます）</span><ArrowUpRight size={16} aria-hidden="true" /></>
+            : <ArrowRight size={16} aria-hidden="true" />}
+        </>;
+        return (
+          <li key={announcementIdentity(entry)}>
+            {isExternal ? <a href={entry.link} target="_blank" rel="noreferrer">{content}</a> : <Link to={entry.link}>{content}</Link>}
+          </li>
+        );
+      })}
+    </ul>
   );
 }

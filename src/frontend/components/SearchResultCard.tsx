@@ -1,3 +1,4 @@
+import { formatPlaceCategory } from "../lib/format";
 import { MapPin } from "lucide-react";
 import { Link } from "react-router-dom";
 import type { NewsEntry, SearchIndexItem } from "../../shared/types";
@@ -17,7 +18,7 @@ export function SearchResultCard({ result }: SearchResultCardProps) {
 
   return (
     <article className="place-card search-result-row">
-      <div className="card-kicker">施設 · {item.categoryLabel} · 郡山市オープンデータ</div>
+      <div className="card-kicker">施設 · {formatPlaceCategory(item.categoryLabel)} · 郡山市オープンデータ</div>
       <h3>
         <Link to={`/place/${encodeURIComponent(item.id)}`}>
           <HighlightedText text={item.name} ranges={result.highlights.name} />

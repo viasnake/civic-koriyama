@@ -1,6 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
 import type {
-  BuildMeta,
   FeatureCollection,
   HomeData,
   NewsListData,
@@ -30,14 +28,6 @@ export async function getGeneratedJson<T>(path: `/generated/${string}`): Promise
   }
 
   return response.json() as Promise<T>;
-}
-
-export function useBuildMeta() {
-  return useQuery({
-    queryKey: ["generated", "build-meta"],
-    queryFn: () => getGeneratedJson<BuildMeta>("/generated/build-meta.json"),
-    staleTime: 5 * 60_000
-  });
 }
 
 export const generatedFiles = {

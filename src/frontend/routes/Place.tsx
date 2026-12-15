@@ -4,9 +4,8 @@ import { ExternalLink, MapPin, Phone } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 import type { PlaceListData } from "../../shared/types";
 import { CardSkeleton, Section, SectionError } from "../components/Section";
-import { googleMapsUrl } from "../lib/format";
+import { formatPlaceCategory, googleMapsUrl } from "../lib/format";
 import { generatedFiles, getGeneratedJson } from "../lib/staticDataClient";
-import { formatDate } from "../lib/format";
 
 const PlaceMap = lazy(() => import("../components/PlaceMap"));
 
@@ -32,7 +31,7 @@ export default function Place() {
           探すへ
         </Link>
         <h1>{place?.name ?? "地点詳細"}</h1>
-        {place ? <p>{place.categoryLabel}</p> : null}
+        {place ? <p>{formatPlaceCategory(place.categoryLabel)}</p> : null}
       </header>
 
       {placeQuery.isLoading ? <CardSkeleton /> : null}
@@ -60,7 +59,6 @@ export default function Place() {
           ) : null}
           <dl className="place-detail-meta">
             <div><dt>出典</dt><dd>{place.sourceUrl ? <a href={place.sourceUrl} target="_blank" rel="noreferrer">郡山市オープンデータ<span className="sr-only">（新しいタブで開きます）</span></a> : "郡山市の公開情報"}</dd></div>
-            <div><dt>最終取得</dt><dd>{formatDate(place.lastSeenAt) || "日付未設定"}</dd></div>
             <div><dt>位置</dt><dd>地図の位置は目安です</dd></div>
           </dl>
           </Section>

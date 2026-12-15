@@ -1,10 +1,6 @@
 import type { ReactNode } from "react";
 import { useEffect } from "react";
-import { useQuery } from "@tanstack/react-query";
 import { Link, NavLink, useLocation } from "react-router-dom";
-import type { BuildMeta, HomeData } from "../../shared/types";
-import { formatDate } from "../lib/format";
-import { generatedFiles, getGeneratedJson, useBuildMeta } from "../lib/staticDataClient";
 import { BottomNav } from "./BottomNav";
 
 type AppShellProps = {
@@ -23,14 +19,6 @@ const configuredSiteUrl = normalizeSiteUrl(import.meta.env.VITE_SITE_URL) ?? def
 
 export function AppShell({ children }: AppShellProps) {
   const location = useLocation();
-  const buildMetaQuery = useBuildMeta();
-  const homeQuery = useQuery({
-    queryKey: ["home"],
-    queryFn: () => getGeneratedJson<HomeData>(generatedFiles.home),
-    staleTime: 5 * 60_000
-  });
-  const freshnessLabel = dataFreshnessLabel(buildMetaQuery.data, homeQuery.data?.health.status);
-
   useEffect(() => {
     const meta = routeDocumentMeta(location.pathname);
     const canonicalUrl = absoluteSiteUrl(location.pathname);
@@ -65,11 +53,8 @@ export function AppShell({ children }: AppShellProps) {
       <a className="skip-link" href="#content">
         本文へ
       </a>
-      <header className="desktop-header">
-        <div className="desktop-header__inner">
-          <Link to="/" className="desktop-header__brand">
-            Civic Koriyama
-          </Link>
+      <header className="site-header">
+        <div className="site-header__inner">
           <nav className="desktop-nav" aria-label="主要ナビゲーション">
             {navItems.map((item) => (
               <NavLink
@@ -85,22 +70,18 @@ export function AppShell({ children }: AppShellProps) {
         </div>
       </header>
       <main id="content" className="app-main">
-        <DataUpdateStatus meta={buildMetaQuery.data} />
         {children}
       </main>
       <footer className="site-footer" aria-label="サイト情報">
         <div className="site-footer__inner">
           <p className="site-footer__notice">
-            <strong>非公式サイトです。</strong>
-            正確な情報は
+            <strong>Civic Koriyama</strong> <span aria-hidden="true">·</span> 非公式サイト
+          </p>
+          <div className="site-footer__links">
             <a href="https://www.city.koriyama.lg.jp/" target="_blank" rel="noreferrer">
               郡山市公式サイト
               <span className="sr-only">（新しいタブで開きます）</span>
             </a>
-            で確認してください。
-          </p>
-          <div className="site-footer__links">
-            {freshnessLabel ? <span>{freshnessLabel}</span> : null}
             <Link to="/about">このサイトについて</Link>
           </div>
         </div>
@@ -146,35 +127,6 @@ function routeDocumentMeta(pathname: string) {
     title: "郡山市の施設・お知らせ検索 | Civic Koriyama",
     description: "郡山市の手続き、くらしのお知らせ、施設情報を探せる非公式の市民向けデータサイトです。"
   };
-}
-
-function dataFreshnessLabel(meta: BuildMeta | undefined, healthStatus: HomeData["health"]["status"] | undefined) {
-  if (!meta) {
-    return null;
-  }
-
-  const formattedAt = formatDate(meta.generated_at);
-  if (meta.status === "stale") {
-    return `データ更新が遅れています。最終取得 ${formattedAt}`;
-  }
-  if (healthStatus === "degraded" || meta.warnings.length > 0) {
-    return `一部の情報を取得できていません。最終更新 ${formattedAt}`;
-  }
-
-  return `最終更新 ${formattedAt}`;
-}
-
-function DataUpdateStatus({ meta }: { meta?: BuildMeta }) {
-  if (!meta) {
-    return null;
-  }
-
-  return (
-    <p className="data-status data-status--quiet">
-      <span className="data-status__dot" aria-hidden="true" />
-      データは定期的に更新しています。最終取得 {formatDate(meta.generated_at)}
-    </p>
-  );
 }
 
 function normalizeSiteUrl(value: unknown): string | undefined {

@@ -1,7 +1,7 @@
 import { ExternalLink, MapPin, Phone, X } from "lucide-react";
 import type { RefObject } from "react";
 import type { Place } from "../../shared/types";
-import { googleMapsUrl } from "../lib/format";
+import { formatPlaceCategory, googleMapsUrl } from "../lib/format";
 
 type PlaceDetailSheetProps = {
   place?: Place;
@@ -50,7 +50,7 @@ export function PlaceDetailSheet({
     return (
       <aside className={sheetClassName}>
         <SheetTop onClose={onClose} />
-        <div className="card-kicker">{place.categoryLabel}</div>
+        <div className="card-kicker">{formatPlaceCategory(place.categoryLabel)}</div>
         <h2 ref={headingRef} tabIndex={-1}>{place.name}</h2>
         {place.address ? (
           <p className="card-line">
@@ -80,7 +80,7 @@ export function PlaceDetailSheet({
   return (
     <aside className={sheetClassName}>
       <SheetTop onClose={onClose} />
-      <div className="card-kicker">{place.categoryLabel}</div>
+      <div className="card-kicker">{formatPlaceCategory(place.categoryLabel)}</div>
       <h2>{place.name}</h2>
       {place.address ? (
         <p className="card-line">

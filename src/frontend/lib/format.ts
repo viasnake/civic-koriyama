@@ -45,3 +45,7 @@ export function googleMapsUrl(place: Pick<Place, "lat" | "lng" | "name" | "addre
   const query = place.address || place.name;
   return query ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}` : undefined;
 }
+
+export function formatPlaceCategory(value: string): string {
+  return value.split("・").map((label) => label === "shelters" ? "避難所" : label).join("・");
+}
