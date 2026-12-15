@@ -675,6 +675,27 @@ test("map list selects a place on the same page", async ({ page }) => {
   await expect(page.locator(".map-place-select").first()).toBeFocused();
 });
 
+test("shared mobile map details do not steal focus and separate actions", async ({ page }) => {
+  const fixture = JSON.parse(await readFile(resolve(generatedFixtureDir, "places.json"), "utf8"));
+  fixture.places.find((place: { id: string }) => place.id === "place_aed_1").phone = "024-123-4567";
+  await page.route("**/generated/places.json", (route) => route.fulfill({ json: fixture }));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/map?view=map&selected=place_aed_1");
+  const detail = page.locator(".map-detail-popover");
+  const title = detail.getByRole("heading", { name: "郡山駅前AED" });
+  await expect(title).toBeVisible();
+  await expect(page.locator(".map-pin.is-selected")).toBeVisible();
+  await expect(title).not.toBeFocused();
+  const phone = detail.getByRole("link", { name: "024-123-4567" });
+  const maps = detail.getByRole("link", { name: /Google Maps/ });
+  await expect(phone).toHaveAttribute("href", "tel:024-123-4567");
+  await expect(maps).toBeVisible();
+  const [first, second] = await Promise.all([phone.boundingBox(), maps.boundingBox()]);
+  expect(first!.height).toBeGreaterThanOrEqual(44);
+  expect(second!.height).toBeGreaterThanOrEqual(44);
+  expect(second!.x - (first!.x + first!.width)).toBeGreaterThanOrEqual(12);
+});
+
 test("selected mobile marker stays inside the unobscured map area", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(`pageerror: ${error.message}`));
