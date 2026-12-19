@@ -128,7 +128,7 @@ async function main(): Promise<void> {
 
     const placesData: PlaceListData = {
       generated_at: generatedAt,
-      places,
+      places: places.map(({ attributes: _attributes, ...place }) => place),
       count: places.length
     };
 
@@ -149,7 +149,7 @@ async function main(): Promise<void> {
 
     await Promise.all([
       writeGenerated("home.json", home),
-      writeGenerated("places.json", placesData),
+      writeGenerated("places.json", placesData, 0),
       writeGenerated("places.geojson", withGeneratedAt(generatedAt, placesToFeatureCollection(places))),
       writeGenerated("news.json", newsData),
       writeGenerated("build-meta.json", buildMeta)
@@ -744,8 +744,8 @@ function toStringValue(value: unknown): string | undefined {
   return typeof value === "string" && value.trim() ? value : undefined;
 }
 
-async function writeGenerated(name: string, value: unknown): Promise<void> {
-  await writeFile(join(generatedDir, name), `${JSON.stringify(value, null, 2)}\n`, "utf8");
+async function writeGenerated(name: string, value: unknown, indent = 2): Promise<void> {
+  await writeFile(join(generatedDir, name), `${JSON.stringify(value, null, indent)}\n`, "utf8");
 }
 
 async function preserveExistingGenerated(error: unknown): Promise<void> {
