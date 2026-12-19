@@ -48,5 +48,4 @@ jobs:
             echo "CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN are required." >&2
             exit 1
           fi
-          
           npx wrangler deploy
