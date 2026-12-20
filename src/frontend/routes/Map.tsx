@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ChevronRight, List, Map as MapIcon, MapPin, Phone } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
+import { centralLibraryAed } from "../../shared/aedLocations";
 import type { FeatureCollection, Place, PlaceListData, SearchIndexData } from "../../shared/types";
 import MapCanvas from "../components/MapCanvas";
 import { PlaceDetailSheet } from "../components/PlaceDetailSheet";
@@ -23,7 +24,7 @@ export default function MapPage() {
   const query = params.get("q") ?? "";
   const category = resolveCategory(params.get("category"));
   const view = resolveView(params.get("view"));
-  const selectedId = params.get("selected") ?? undefined;
+  const requestedSelection = params.get("selected") ?? undefined;
   const [visibleListCount, setVisibleListCount] = useState(mapListPageSize);
   const selectedHeadingRef = useRef<HTMLHeadingElement | null>(null);
   const pendingSelectionFocusRef = useRef<string | null>(null);
@@ -74,6 +75,10 @@ export default function MapPage() {
     () => (geoQuery.data ? filterMapFeatures(geoQuery.data, "all", matchingIds) : []),
     [geoQuery.data, matchingIds]
   );
+  const selectedId = category === "aed" && requestedSelection === centralLibraryAed.facilityId &&
+    !matchingIds.has(requestedSelection) && matchingIds.has(centralLibraryAed.aedId)
+    ? centralLibraryAed.aedId
+    : requestedSelection;
   const selectedPlace = filteredPlaces.find((place) => place.id === selectedId);
   const visiblePlaces = filteredPlaces.slice(0, visibleListCount);
   const loading = geoQuery.isLoading || placesQuery.isLoading || indexQuery.isLoading;
