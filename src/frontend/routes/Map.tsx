@@ -21,7 +21,8 @@ type MapView = "list" | "map";
 
 export default function MapPage() {
   const [params, setParams] = useSearchParams();
-  const query = params.get("q") ?? "";
+  const query = (params.get("q") ?? "").trim();
+  const hasQuery = Boolean(query);
   const category = resolveCategory(params.get("category"));
   const view = resolveView(params.get("view"));
   const requestedSelection = params.get("selected") ?? undefined;
@@ -45,11 +46,13 @@ export default function MapPage() {
   });
   const indexQuery = useQuery({
     queryKey: ["search-index"],
-    queryFn: () => getGeneratedJson<SearchIndexData>(generatedFiles.searchIndex)
+    queryFn: () => getGeneratedJson<SearchIndexData>(generatedFiles.searchIndex),
+    enabled: hasQuery
   });
+  const indexItems = hasQuery ? indexQuery.data?.items : undefined;
   const preparedSearchIndex = useMemo(
-    () => indexQuery.data?.items ? prepareSearchIndex(indexQuery.data.items) : EMPTY_PREPARED_SEARCH_INDEX,
-    [indexQuery.data?.items]
+    () => indexItems ? prepareSearchIndex(indexItems) : EMPTY_PREPARED_SEARCH_INDEX,
+    [indexItems]
   );
 
   const matchingIds = useMemo(() => {
@@ -57,7 +60,7 @@ export default function MapPage() {
     const geojson = geoQuery.data;
     if (!geojson) return new Set<string>();
     const eligible = mapEligiblePlaceIds(places, geojson);
-    const searchIds = query.trim()
+    const searchIds = hasQuery
       ? new Set(searchLocalItems(query, preparedSearchIndex, { type: "place" }).map((result) => result.item.id))
       : null;
     const categoryPlaces = new Set(places.filter((place) => placeMatchesCategory(place, category)).map((place) => place.id));
@@ -65,7 +68,7 @@ export default function MapPage() {
     return new Set(
       Array.from(eligible).filter((id) => categoryPlaces.has(id) && categoryFeatures.has(id) && (!searchIds || searchIds.has(id)))
     );
-  }, [category, geoQuery.data, placesQuery.data?.places, preparedSearchIndex, query]);
+  }, [category, geoQuery.data, hasQuery, placesQuery.data?.places, preparedSearchIndex, query]);
 
   const filteredPlaces = useMemo(
     () => (placesQuery.data?.places ?? []).filter((place) => matchingIds.has(place.id)),
@@ -81,8 +84,8 @@ export default function MapPage() {
     : requestedSelection;
   const selectedPlace = filteredPlaces.find((place) => place.id === selectedId);
   const visiblePlaces = filteredPlaces.slice(0, visibleListCount);
-  const loading = geoQuery.isLoading || placesQuery.isLoading || indexQuery.isLoading;
-  const failed = geoQuery.isError || placesQuery.isError || indexQuery.isError;
+  const loading = geoQuery.isLoading || placesQuery.isLoading || (hasQuery && indexQuery.isLoading);
+  const failed = geoQuery.isError || placesQuery.isError || (hasQuery && indexQuery.isError);
 
   useEffect(() => setVisibleListCount(mapListPageSize), [category, query]);
   useEffect(() => {
