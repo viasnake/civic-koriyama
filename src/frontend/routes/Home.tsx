@@ -1,4 +1,4 @@
-import { ArrowRight, ArrowUpRight, MapPin } from "lucide-react";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router-dom";
 import { announcementIdentity, mergeAnnouncements, newsDateKey } from "../../shared/announcements";
@@ -40,12 +40,18 @@ export default function Home() {
         <h2 className="sr-only">暮らしの手続き</h2>
         <ul className="civic-directory__topics">
           {topics.map(({ label, query }) => (
-            <li key={query}><Link to={`/search?q=${encodeURIComponent(query)}`}>{label}<ArrowRight size={16} aria-hidden="true" /></Link></li>
+            <li key={query}>
+              <Link to={`/search?q=${encodeURIComponent(query)}`}>
+                {label}
+                <ArrowRight className="civic-directory__arrow" size={16} aria-hidden="true" />
+              </Link>
+            </li>
           ))}
         </ul>
         <div className="civic-directory__map">
           <Link to="/map?view=map" className="civic-directory__map-title">
-            <MapPin size={18} aria-hidden="true" />施設マップ<ArrowRight size={17} aria-hidden="true" />
+            施設マップ
+            <ArrowRight className="civic-directory__arrow" size={17} aria-hidden="true" />
           </Link>
           <ul aria-label="地図で見る施設の種類">
             {mapCategories.map(({ label, id }) => (
@@ -80,7 +86,7 @@ function NoticeList({ entries }: { entries: NewsEntry[] }) {
             {date === "unknown" ? <span>日付なし</span> : (
               <time dateTime={date} aria-label={date}>{date.slice(5).replace("-", "/")}</time>
             )}
-            <span>{entry.categoryLabel}</span>
+            <span className="category-badge" data-category={entry.category}>{entry.categoryLabel}</span>
           </span>
           <span className="civic-notice__title">{entry.title}</span>
           {isExternal ? <><span className="sr-only">（新しいタブで開きます）</span><ArrowUpRight size={16} aria-hidden="true" /></>

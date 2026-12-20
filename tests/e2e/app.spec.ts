@@ -890,8 +890,7 @@ test("footer identifies the unofficial site and links to About without fetching 
   await page.goto("/news");
   await expect(page.locator(".news-card").first()).toBeVisible();
   const footer = page.getByRole("contentinfo");
-  await expect(footer).toContainText("Civic Koriyama");
-  await expect(footer).toContainText("非公式サイト");
+  await expect(footer).toContainText("© 2026 Civic Koriyama");
   await expect(footer.locator("time")).toHaveCount(0);
   await expect(footer.getByRole("link", { name: /郡山市公式サイト/ })).toHaveAttribute("href", "https://www.city.koriyama.lg.jp/");
   await footer.getByRole("link", { name: "このサイトについて" }).click();

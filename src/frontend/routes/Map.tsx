@@ -277,7 +277,9 @@ function sameSafeRect(left: SafeRect | undefined, right: SafeRect | undefined): 
 function MapPlaceRow({ place, selected, onSelect }: { place: Place; selected: boolean; onSelect: (button: HTMLButtonElement) => void }) {
   return (
     <button type="button" data-place-id={place.id} className={`map-place-select${selected ? " is-selected" : ""}`} aria-pressed={selected} onClick={(event) => onSelect(event.currentTarget)}>
-      <span className="card-kicker">{formatPlaceCategory(place.categoryLabel)}</span>
+      <span className="card-kicker">
+        <span className="category-badge" data-category={place.subcategory ?? place.category}>{formatPlaceCategory(place.categoryLabel)}</span>
+      </span>
       <span className="map-place-select__name">{place.name}<ChevronRight aria-hidden="true" size={17} /></span>
       {place.address ? <span className="card-line"><MapPin aria-hidden="true" size={16} />{place.address}</span> : null}
       {place.phone ? <span className="card-line"><Phone aria-hidden="true" size={16} />{place.phone}</span> : null}
