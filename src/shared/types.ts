@@ -97,6 +97,7 @@ export type SearchIndexItem = {
 
 export type SearchIndexData = {
   generated_at: string;
+  mapEligibilityIndexed?: true;
   items: SearchIndexItem[];
 };
 

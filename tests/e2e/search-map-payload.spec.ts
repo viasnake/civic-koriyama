@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { execFile } from "node:child_process";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
@@ -32,14 +32,18 @@ test("search uses the generated map count and defers geometry until opening the 
   await Promise.all(Object.entries(data).map(([name, contents]) =>
     writeFile(join(directory, name), JSON.stringify(contents))
   ));
-  await promisify(execFile)(process.execPath, [
+  const buildIndex = () => promisify(execFile)(process.execPath, [
     resolve("node_modules/tsx/dist/cli.mjs"), resolve("scripts/build-search-index.ts")
   ], { cwd });
+  await buildIndex();
   const index: SearchIndexData = JSON.parse(await readFile(join(directory, "search-index.json"), "utf8"));
+  expect(index.mapEligibilityIndexed).toBe(true);
   expect(index.items.map(({ id, mapEligible }) => [id, mapEligible])).toEqual([
     ["no-feature", undefined], ["no-coordinates", undefined], ["mapped", true], ["news", undefined]
   ]);
   data["search-index.json"] = index;
+  await writeFile(join(directory, "places.geojson"), JSON.stringify({ ...geojson, generated_at: "2026-12-19T00:00:00Z" }));
+  await expect(buildIndex()).rejects.toThrow("places.json and places.geojson must come from the same generation");
 
   const generatedRequests: string[] = [];
   await page.route("**/generated/*", (route) => {
@@ -63,3 +67,53 @@ test("search uses the generated map count and defers geometry until opening the 
   await expect(mapLink).toBeVisible();
   expect(generatedRequests.slice().sort()).toEqual(["places.geojson", "places.json", "search-index.json"]);
 });
+
+test("a legacy unmarked search index retains the map link during rollout", async ({ page }) => {
+  const requests = await routeCompatibilitySnapshot(page, "legacy");
+  await page.goto("/search?type=place&category=aed");
+  await expect(page.locator(".place-card")).toHaveCount(2);
+  const mapLink = page.getByRole("link", { name: "地図で見る（2施設）" });
+  await expect(mapLink).toHaveAttribute("href", "/map?category=aed");
+  expect(requests.slice().sort()).toEqual(["places.geojson", "places.json", "search-index.json"]);
+
+  await mapLink.click();
+  await expect(page.locator("[data-place-id]")).toHaveCount(2);
+  expect(requests.slice().sort()).toEqual(["places.geojson", "places.json", "search-index.json"]);
+});
+
+test("marked zero-eligible results and unmarked news results do not load map data", async ({ page }) => {
+  const markedRequests = await routeCompatibilitySnapshot(page, "marked");
+  await page.goto("/search?type=place&category=aed");
+  await expect(page.locator(".place-card")).toHaveCount(2);
+  await expect(page.getByRole("link", { name: /地図で見る/ })).toHaveCount(0);
+  expect(markedRequests).toEqual(["search-index.json"]);
+
+  await page.unroute("**/generated/*");
+  const legacyRequests = await routeCompatibilitySnapshot(page, "legacy");
+  await page.goto("/search?type=news&q=Music");
+  await expect(page.locator(".news-card")).toHaveCount(1);
+  await expect(page.locator(".place-card")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /地図で見る/ })).toHaveCount(0);
+  expect(legacyRequests).toEqual(["search-index.json"]);
+});
+
+async function routeCompatibilitySnapshot(page: Page, mode: "legacy" | "marked"): Promise<string[]> {
+  const directory = resolve("tests/fixtures/generated");
+  const fixture: SearchIndexData = JSON.parse(await readFile(join(directory, "search-index.json"), "utf8"));
+  const index: SearchIndexData = {
+    generated_at: fixture.generated_at,
+    ...(mode === "marked" ? { mapEligibilityIndexed: true } : {}),
+    items: fixture.items
+      .map(({ mapEligible: _mapEligible, ...item }) => item)
+      .concat({ id: "music", type: "news", name: "Music News", category: "event", categoryLabel: "Event", keywords: "music" })
+  };
+  const requests: string[] = [];
+  await page.route("**/generated/*", (route) => {
+    const name = new URL(route.request().url()).pathname.split("/").at(-1) ?? "";
+    requests.push(name);
+    if (name === "search-index.json") return route.fulfill({ json: index });
+    if (name === "places.json" || name === "places.geojson") return route.fulfill({ path: join(directory, name) });
+    return route.abort();
+  });
+  return requests;
+}

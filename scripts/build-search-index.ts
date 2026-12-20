@@ -17,12 +17,16 @@ const generatedDir = join(process.cwd(), "public", "generated");
 async function main(): Promise<void> {
   const [placesData, geojson, newsData] = await Promise.all([
     readGenerated<PlaceListData>("places.json"),
-    readGenerated<FeatureCollection>("places.geojson"),
+    readGenerated<FeatureCollection & { generated_at: string }>("places.geojson"),
     readGenerated<NewsListData>("news.json")
   ]);
+  if (!placesData.generated_at || placesData.generated_at !== geojson.generated_at) {
+    throw new Error("places.json and places.geojson must come from the same generation");
+  }
   const eligibleIds = mapEligiblePlaceIds(placesData.places, geojson);
   const searchIndex: SearchIndexData = {
     generated_at: placesData.generated_at,
+    mapEligibilityIndexed: true,
     items: [
       ...placesData.places.map((place) => toPlaceSearchItem(place, eligibleIds.has(place.id))),
       ...newsData.entries.map(toNewsSearchItem),

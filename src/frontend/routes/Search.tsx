@@ -2,7 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, Map as MapIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import type { SearchIndexData } from "../../shared/types";
+import { mapEligiblePlaceIds } from "../../shared/placeMap";
+import type { FeatureCollection, PlaceListData, SearchIndexData } from "../../shared/types";
 import { OfficialSearchResults } from "../components/OfficialSiteSearch";
 import { CardSkeleton, EmptyState, Section, SectionError } from "../components/Section";
 import { SearchResultCard } from "../components/SearchResultCard";
@@ -46,7 +47,25 @@ export default function SearchPage() {
     () => resultType === "all" ? matches : matches.filter(({ item }) => item.type === resultType),
     [matches, resultType]
   );
-  const mapCount = items.filter(({ item }) => item.type === "place" && item.mapEligible === true).length;
+  // During deployment an older, unmarked index may still be served.
+  const legacyMapCount = indexQuery.data?.mapEligibilityIndexed !== true && items.some(({ item }) => item.type === "place");
+  const placesQuery = useQuery({
+    queryKey: ["places"],
+    queryFn: () => getGeneratedJson<PlaceListData>(generatedFiles.places),
+    enabled: legacyMapCount
+  });
+  const geoQuery = useQuery({
+    queryKey: ["places.geojson"],
+    queryFn: () => getGeneratedJson<FeatureCollection>(generatedFiles.geojson),
+    enabled: legacyMapCount
+  });
+  const mapCount = useMemo(() => {
+    if (!legacyMapCount) return items.filter(({ item }) => item.type === "place" && item.mapEligible === true).length;
+    if (!placesQuery.data || !geoQuery.data) return 0;
+
+    const eligibleIds = mapEligiblePlaceIds(placesQuery.data.places, geoQuery.data);
+    return items.filter(({ item }) => item.type === "place" && eligibleIds.has(item.id)).length;
+  }, [geoQuery.data, items, legacyMapCount, placesQuery.data]);
   const mapPath = `/map?${new URLSearchParams({ ...(query ? { q: query } : {}), ...(category ? { category } : {}) }).toString()}`;
   const setQuery = (nextQuery: string) => {
     const next = new URLSearchParams();
