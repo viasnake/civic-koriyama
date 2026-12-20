@@ -12,6 +12,7 @@ import type {
   Place,
   PlaceListData
 } from "../src/shared/types";
+import { deduplicateAedLocations } from "./place-category-corrections";
 import { mergeAnnouncements } from "../src/shared/announcements";
 import {
   categoryLabel,
@@ -109,7 +110,7 @@ async function main(): Promise<void> {
       fetchNews(),
       fetchHealth()
     ]);
-    const places = mergeDuplicatePlaces(rawPlaces);
+    const places = deduplicateAedLocations(mergeDuplicatePlaces(rawPlaces), categoryLabelsForIds);
     const categoryCounts = categoryCountsFromPlaces(places);
     const healthSummary = {
       ...(health?.summary ?? fallbackHealth(places)),
