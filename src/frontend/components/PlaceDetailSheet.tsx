@@ -52,7 +52,11 @@ export function PlaceDetailSheet({
     return (
       <aside className={sheetClassName}>
         <SheetTop onClose={onClose} />
-        <div className="card-kicker">{formatPlaceCategory(place.categoryLabel)}</div>
+        <div className="card-kicker">
+        <span className="category-badge" data-category={place.subcategory ?? place.category}>
+          {formatPlaceCategory(place.categoryLabel)}
+        </span>
+      </div>
         <h2 ref={headingRef} tabIndex={-1}>{place.name}</h2>
         {place.address ? (
           <p className="card-line">
@@ -83,7 +87,11 @@ export function PlaceDetailSheet({
   return (
     <aside className={sheetClassName}>
       <SheetTop onClose={onClose} />
-      <div className="card-kicker">{formatPlaceCategory(place.categoryLabel)}</div>
+      <div className="card-kicker">
+        <span className="category-badge" data-category={place.subcategory ?? place.category}>
+          {formatPlaceCategory(place.categoryLabel)}
+        </span>
+      </div>
       <h2>{place.name}</h2>
       {place.address ? (
         <p className="card-line">

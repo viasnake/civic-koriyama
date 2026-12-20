@@ -70,13 +70,13 @@ export function AppShell({ children }: AppShellProps) {
         </div>
       </header>
       <main id="content" className="app-main">
-        {children}
+        <div key={location.pathname} className="route-stage">
+          {children}
+        </div>
       </main>
       <footer className="site-footer" aria-label="サイト情報">
         <div className="site-footer__inner">
-          <p className="site-footer__notice">
-            <strong>Civic Koriyama</strong> <span aria-hidden="true">·</span> 非公式サイト
-          </p>
+          <p className="site-footer__notice">© 2026 Civic Koriyama</p>
           <div className="site-footer__links">
             <a href="https://www.city.koriyama.lg.jp/" target="_blank" rel="noreferrer">
               郡山市公式サイト

@@ -32,8 +32,8 @@ export function NewsCard({ entry, className, highlightRanges, tagHighlightRanges
     <article className={`news-card${className ? ` ${className}` : ""}`}>
       <div className="card-kicker">
         {isImportant ? <span className="importance-label">重要</span> : null}
-        {entry.categoryLabel}
-        {showDate && entry.publishedAt ? ` / ${formatDateOnly(entry.publishedAt)}` : ""}
+        <span className="category-badge" data-category={entry.category}>{entry.categoryLabel}</span>
+        {showDate && entry.publishedAt ? <span>{formatDateOnly(entry.publishedAt)}</span> : null}
       </div>
       <h3>{titleLink}</h3>
       {entry.tags.length > 0 ? (
