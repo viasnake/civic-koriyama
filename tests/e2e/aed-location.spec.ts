@@ -87,3 +87,34 @@ test("legacy library AED link selects the AED without changing ordinary facility
     await expect(page.getByRole("link", { name: /Google Maps/ })).toHaveAttribute("href", new RegExp(String(place.lat).replace(".", "\\.")));
   }
 });
+
+test("only the unavailable historical AED source is non-clickable and has separate official guidance", async ({ page }) => {
+  const historicalSource = "https://www.city.koriyama.lg.jp/uploaded/attachment/1727.csv";
+  const otherSource = "https://example.test/public-data.csv";
+  const sameSourceOtherDataset = { ...facility, id: "other-dataset", sourceUrl: historicalSource };
+  const otherAed = { ...aed, id: "other-aed", sourceUrl: otherSource };
+  const places = [
+    { ...aed, sourceUrl: historicalSource },
+    { ...facility, sourceUrl: otherSource },
+    sameSourceOtherDataset,
+    otherAed
+  ];
+  await page.route("**/generated/places.json", (route) =>
+    route.fulfill({ json: { generated_at: "2026-12-20T00:00:00Z", places, count: places.length } })
+  );
+  await page.setViewportSize({ width: 390, height: 844 });
+  const meta = page.locator(".place-detail-meta");
+  const guide = meta.getByRole("link", { name: /郡山市のAEDマップ案内/ });
+  await page.goto(`/place/${aed.id}`);
+  await expect(meta.locator("div").filter({ has: page.getByText("出典", { exact: true }) }).locator("dd"))
+    .toHaveText("郡山市の旧AEDデータ（閲覧不可）");
+  await expect(meta.locator(`a[href="${historicalSource}"]`)).toHaveCount(0);
+  await expect(meta.locator("div").filter({ has: page.getByText("関連情報", { exact: true }) }).locator("a"))
+    .toHaveAttribute("href", "https://www.city.koriyama.lg.jp/soshiki/70/7153.html");
+
+  for (const place of [places[1], sameSourceOtherDataset, otherAed]) {
+    await page.goto(`/place/${place.id}`);
+    await expect(meta.getByRole("link", { name: /郡山市オープンデータ/ })).toHaveAttribute("href", place.sourceUrl);
+    await expect(guide).toHaveCount(0);
+  }
+});

@@ -7,6 +7,9 @@ import { CardSkeleton, Section, SectionError } from "../components/Section";
 import { formatPlaceCategory, googleMapsUrl } from "../lib/format";
 import { generatedFiles, getGeneratedJson } from "../lib/staticDataClient";
 
+const historicalAedSource = "https://www.city.koriyama.lg.jp/uploaded/attachment/1727.csv";
+const officialAedGuide = "https://www.city.koriyama.lg.jp/soshiki/70/7153.html";
+
 const PlaceMap = lazy(() => import("../components/PlaceMap"));
 
 export default function Place() {
@@ -23,6 +26,7 @@ export default function Place() {
   const place = placeQuery.data;
   const mapsUrl = place ? googleMapsUrl(place) : undefined;
   const hasMap = place?.lat !== undefined && place?.lng !== undefined;
+  const hasUnavailableAedSource = place?.subcategory === "aed" && place.sourceUrl === historicalAedSource;
 
   return (
     <div className="page page--place">
@@ -58,7 +62,17 @@ export default function Place() {
             </p>
           ) : null}
           <dl className="place-detail-meta">
-            <div><dt>出典</dt><dd>{place.sourceUrl ? <a href={place.sourceUrl} target="_blank" rel="noreferrer">郡山市オープンデータ<span className="sr-only">（新しいタブで開きます）</span></a> : "郡山市の公開情報"}</dd></div>
+            <div>
+              <dt>出典</dt>
+              <dd>
+                {hasUnavailableAedSource ? "郡山市の旧AEDデータ（閲覧不可）" : place.sourceUrl
+                  ? <a href={place.sourceUrl} target="_blank" rel="noreferrer">郡山市オープンデータ<span className="sr-only">（新しいタブで開きます）</span></a>
+                  : "郡山市の公開情報"}
+              </dd>
+            </div>
+            {hasUnavailableAedSource ? (
+              <div><dt>関連情報</dt><dd><a href={officialAedGuide} target="_blank" rel="noreferrer">郡山市のAEDマップ案内<span className="sr-only">（新しいタブで開きます）</span></a></dd></div>
+            ) : null}
             <div><dt>位置</dt><dd>地図の位置は目安です</dd></div>
           </dl>
           </Section>
