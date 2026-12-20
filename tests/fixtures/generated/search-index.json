@@ -4,6 +4,7 @@
     {
       "id": "place_aed_1",
       "type": "place",
+      "mapEligible": true,
       "name": "郡山駅前AED",
       "category": "aed",
       "categoryLabel": "AED",
@@ -14,6 +15,7 @@
     {
       "id": "place_aed_2",
       "type": "place",
+      "mapEligible": true,
       "name": "市民センターAED",
       "category": "facility",
       "categoryLabel": "AED・公共施設",
@@ -24,6 +26,7 @@
     {
       "id": "place_childcare_1",
       "type": "place",
+      "mapEligible": true,
       "name": "桔梗保育園",
       "category": "facility",
       "categoryLabel": "子育て・公共施設",
@@ -34,6 +37,7 @@
     {
       "id": "place_wifi_1",
       "type": "place",
+      "mapEligible": true,
       "name": "中央図書館Wi-Fi",
       "category": "public_wifi",
       "categoryLabel": "Wi-Fi",
@@ -44,6 +48,7 @@
     {
       "id": "place_nagomi",
       "type": "place",
+      "mapEligible": true,
       "name": "なごみ保育園",
       "category": "childcare",
       "categoryLabel": "子育て",

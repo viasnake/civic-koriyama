@@ -2,14 +2,13 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, Map as MapIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import type { FeatureCollection, PlaceListData, SearchIndexData } from "../../shared/types";
+import type { SearchIndexData } from "../../shared/types";
 import { OfficialSearchResults } from "../components/OfficialSiteSearch";
 import { CardSkeleton, EmptyState, Section, SectionError } from "../components/Section";
 import { SearchResultCard } from "../components/SearchResultCard";
 import { SearchBox } from "../components/SearchBox";
 import { placeCategories } from "../lib/constants";
 import { type LocalSearchResult, type SearchResultType, searchLocalItems } from "../lib/localSearch";
-import { mapEligiblePlaceIds } from "../lib/placeMatching";
 import { searchConfig } from "../lib/searchConfig";
 import { EMPTY_PREPARED_SEARCH_INDEX, prepareSearchIndex } from "../lib/searchMatcher";
 import { generatedFiles, getGeneratedJson } from "../lib/staticDataClient";
@@ -47,24 +46,7 @@ export default function SearchPage() {
     () => resultType === "all" ? matches : matches.filter(({ item }) => item.type === resultType),
     [matches, resultType]
   );
-  const hasPlaces = items.some(({ item }) => item.type === "place");
-  const placesQuery = useQuery({
-    queryKey: ["places", "search-map"],
-    queryFn: () => getGeneratedJson<PlaceListData>(generatedFiles.places),
-    enabled: hasPlaces
-  });
-  const geoQuery = useQuery({
-    queryKey: ["places.geojson", "search-map"],
-    queryFn: () => getGeneratedJson<FeatureCollection>(generatedFiles.geojson),
-    enabled: hasPlaces
-  });
-  const mapCount = useMemo(() => {
-    if (!hasPlaces || !placesQuery.data || !geoQuery.data) {
-      return 0;
-    }
-    const eligibleIds = mapEligiblePlaceIds(placesQuery.data.places, geoQuery.data);
-    return items.filter((result) => result.item.type === "place" && eligibleIds.has(result.item.id)).length;
-  }, [geoQuery.data, hasPlaces, items, placesQuery.data]);
+  const mapCount = items.filter(({ item }) => item.type === "place" && item.mapEligible === true).length;
   const mapPath = `/map?${new URLSearchParams({ ...(query ? { q: query } : {}), ...(category ? { category } : {}) }).toString()}`;
   const setQuery = (nextQuery: string) => {
     const next = new URLSearchParams();

@@ -83,6 +83,7 @@ export type NewsListData = {
 export type SearchIndexItem = {
   id: string;
   type: "place" | "news";
+  mapEligible?: true;
   name: string;
   category: string;
   categoryLabel: string;

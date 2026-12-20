@@ -1,3 +1,4 @@
+import { mapEligiblePlaceIds, placeIdFromFeature } from "../../shared/placeMap";
 import type { FeatureCollection, Place, PointFeature } from "../../shared/types";
 import { placeCategoryAliases, placeCategoryEquivalences } from "./constants";
 
@@ -10,23 +11,6 @@ export function normalizePlaceQuery(value: string): string {
     .replace(/[\u2010\u2011\u2012\u2013\u2014\u2015\u30fc\u2212]/g, "-");
 
   return placeCategoryAliases[normalized] ?? normalized;
-}
-
-export function placeIdFromFeature(feature: PointFeature): string | undefined {
-  return feature.id === undefined ? undefined : String(feature.id);
-}
-
-export function mapEligiblePlaceIds(places: Place[], collection: FeatureCollection): Set<string> {
-  const placeIds = new Set(
-    places
-      .filter((place) => place.lat !== undefined && place.lng !== undefined)
-      .map((place) => place.id)
-  );
-  const featureIds = new Set(
-    collection.features.map(placeIdFromFeature).filter((id): id is string => Boolean(id))
-  );
-
-  return new Set(Array.from(placeIds).filter((id) => featureIds.has(id)));
 }
 
 export function placeMatchesCategory(place: Place, category: string): boolean {
