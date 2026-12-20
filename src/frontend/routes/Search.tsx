@@ -131,10 +131,14 @@ export default function SearchPage() {
           <div className="search-directory__links">
             {placeCategories.filter(({ id }) => id !== "all").map(({ id, label }) => (
               <Link to={`/search?type=place&category=${id}`} key={id}>
-                {label}<ArrowRight aria-hidden="true" size={16} />
+                {label}
+                <ArrowRight className="search-directory__arrow" aria-hidden="true" size={16} />
               </Link>
             ))}
-            <Link to="/news">お知らせ一覧<ArrowRight aria-hidden="true" size={16} /></Link>
+            <Link to="/news">
+              お知らせ一覧
+              <ArrowRight className="search-directory__arrow" aria-hidden="true" size={16} />
+            </Link>
           </div>
         </Section>
       ) : null}
@@ -146,7 +150,9 @@ function RankedResults({ items }: { items: LocalSearchResult[] }) {
   const [limit, setLimit] = useState(resultPageSize);
   return (
     <>
-      {items.slice(0, limit).map((result) => <SearchResultCard key={`${result.item.type}:${result.item.id}`} result={result} />)}
+      <div className="result-list__items">
+        {items.slice(0, limit).map((result) => <SearchResultCard key={`${result.item.type}:${result.item.id}`} result={result} />)}
+      </div>
       {items.length > limit ? (
         <button type="button" className="load-more-button" onClick={() => setLimit(limit + resultPageSize)}>
           さらに表示（残り{items.length - limit}件）

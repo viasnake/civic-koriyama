@@ -8,7 +8,9 @@ export function PlaceCard({ place, showMapLink = true }: { place: Place; showMap
 
   return (
     <article className="place-card">
-      <div className="card-kicker">{formatPlaceCategory(place.categoryLabel)}</div>
+      <div className="card-kicker">
+        <span className="category-badge" data-category={place.category}>{formatPlaceCategory(place.categoryLabel)}</span>
+      </div>
       <h3>
         <Link to={`/place/${encodeURIComponent(place.id)}`}>{place.name}</Link>
       </h3>

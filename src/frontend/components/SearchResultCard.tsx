@@ -1,5 +1,5 @@
 import { formatPlaceCategory } from "../lib/format";
-import { MapPin } from "lucide-react";
+import { ChevronRight, MapPin } from "lucide-react";
 import { Link } from "react-router-dom";
 import type { NewsEntry, SearchIndexItem } from "../../shared/types";
 import type { LocalSearchResult } from "../lib/localSearch";
@@ -18,7 +18,10 @@ export function SearchResultCard({ result }: SearchResultCardProps) {
 
   return (
     <article className="place-card search-result-row">
-      <div className="card-kicker">施設 · {formatPlaceCategory(item.categoryLabel)} · 郡山市オープンデータ</div>
+      <div className="card-kicker">
+        <span className="category-badge" data-category={item.category}>{formatPlaceCategory(item.categoryLabel)}</span>
+        <span>施設 · 郡山市オープンデータ</span>
+      </div>
       <h3>
         <Link to={`/place/${encodeURIComponent(item.id)}`}>
           <HighlightedText text={item.name} ranges={result.highlights.name} />
@@ -31,6 +34,7 @@ export function SearchResultCard({ result }: SearchResultCardProps) {
         </p>
       ) : null}
       <p className="result-reason">{result.reason}</p>
+      <ChevronRight className="search-result-row__arrow" aria-hidden="true" size={16} />
     </article>
   );
 }

@@ -31,7 +31,13 @@ export default function Place() {
           探すへ
         </Link>
         <h1>{place?.name ?? "地点詳細"}</h1>
-        {place ? <p>{formatPlaceCategory(place.categoryLabel)}</p> : null}
+        {place ? (
+          <p className="place-category-line">
+            <span className="category-badge" data-category={place.subcategory ?? place.category}>
+              {formatPlaceCategory(place.categoryLabel)}
+            </span>
+          </p>
+        ) : null}
       </header>
 
       {placeQuery.isLoading ? <CardSkeleton /> : null}
