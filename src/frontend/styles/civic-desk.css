@@ -226,7 +226,7 @@
   .civic-directory__topics {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: 6px;
     border: 0;
     border-radius: 0;
     background: transparent;
@@ -241,14 +241,14 @@
   }
   .civic-directory__topics a {
     justify-content: center;
-    gap: 6px;
+    gap: 4px;
     min-height: 44px;
-    padding: 0 13px;
+    padding: 0 9px;
     border: 1px solid var(--line);
     border-radius: 10px;
     background: var(--surface);
     box-shadow: var(--shadow-xs);
-    font-size: 0.86rem;
+    font-size: 0.82rem;
     line-height: 1.3;
     white-space: nowrap;
     transition: background-color 150ms var(--ease), border-color 150ms var(--ease), transform 130ms var(--ease);
@@ -266,23 +266,23 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 6px 12px;
-    padding: 8px 12px;
+    gap: 6px 8px;
+    padding: 8px 10px;
   }
   .civic-directory__map-title {
-    gap: 6px;
-    font-size: 0.9rem;
+    gap: 5px;
+    font-size: 0.86rem;
   }
   .civic-directory__map-title .civic-directory__arrow {
     display: inline-block;
-    width: 15px;
+    width: 14px;
   }
   .civic-directory__map ul {
-    gap: 6px;
+    gap: 5px;
   }
   .civic-directory__map li a {
-    padding: 0 10px;
-    font-size: 0.82rem;
+    padding: 0 9px;
+    font-size: 0.8rem;
   }
   .civic-notices a {
     padding: 12px 14px;

@@ -172,7 +172,7 @@ p { text-wrap: pretty; }
   gap: 10px;
   min-height: 56px;
   padding: 5px 5px 5px 14px;
-  border: 1.5px solid var(--line-strong);
+  border: 1px solid var(--line-strong);
   border-radius: var(--radius-md);
   background: var(--surface);
   color: var(--ink);
@@ -190,7 +190,8 @@ p { text-wrap: pretty; }
 .search-box input {
   width: 100%;
   min-width: 0;
-  height: 44px;
+  min-height: 45px;
+  height: 45px;
   border: 0;
   outline: 0;
   background: transparent;
@@ -200,7 +201,8 @@ p { text-wrap: pretty; }
 .search-box input::placeholder { color: var(--muted); opacity: 0.8; text-overflow: ellipsis; }
 .search-box button {
   min-width: 68px;
-  height: 44px;
+  min-height: 45px;
+  height: 45px;
   padding: 0 18px;
   border: 0;
   border-radius: var(--radius-sm);
@@ -350,7 +352,7 @@ p { text-wrap: pretty; }
   height: auto;
   min-height: 46px;
   padding: 10px 14px;
-  border: 1.5px solid var(--line-strong);
+  border: 1px solid var(--line-strong);
   border-radius: 10px;
   background-color: var(--surface);
   color: var(--ink);
@@ -406,7 +408,7 @@ p { text-wrap: pretty; }
 .load-more-button {
   min-height: 48px;
   padding: 0 20px;
-  border: 1.5px solid var(--strong);
+  border: 1px solid var(--strong);
   border-radius: 10px;
   background: var(--surface);
   color: var(--strong);
@@ -515,7 +517,7 @@ p { text-wrap: pretty; }
   justify-self: end;
   gap: 3px;
   padding: 3px;
-  border: 1.5px solid var(--line-strong);
+  border: 1px solid var(--line-strong);
   border-radius: 10px;
   background: var(--surface-soft);
 }
@@ -608,7 +610,7 @@ p { text-wrap: pretty; }
   border-radius: 50%;
   background: #1b6572;
   box-shadow: 0 6px 16px rgb(22 33 52 / 0.28);
-  transition: transform 180ms var(--ease), box-shadow 180ms var(--ease);
+  transition: box-shadow 180ms var(--ease), outline-color 180ms var(--ease);
 }
 .map-pin__glyph { position: absolute; inset: 9px; display: block; border-radius: 50%; background: #fff; }
 .map-pin--aed .map-pin__glyph, .map-pin--medical .map-pin__glyph { inset: 6px; border-radius: 2px; background: transparent; }
@@ -624,7 +626,7 @@ p { text-wrap: pretty; }
 .map-pin--facility { background: #36577b; }
 .map-pin.is-selected {
   outline: 4px solid rgb(217 148 20 / 0.85);
-  transform: scale(1.1);
+  box-shadow: 0 0 0 8px rgb(217 148 20 / 0.18), 0 6px 16px rgb(22 33 52 / 0.28);
   animation: pin-focus 280ms var(--ease-out);
 }
 .leaflet-container .marker-cluster { background-color: rgb(29 67 107 / 0.22); }
@@ -787,9 +789,8 @@ p { text-wrap: pretty; }
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 @keyframes pin-focus {
-  0% { transform: scale(0.92); }
-  60% { transform: scale(1.16); }
-  100% { transform: scale(1.1); }
+  0% { box-shadow: 0 0 0 0 rgb(217 148 20 / 0.45), 0 6px 16px rgb(22 33 52 / 0.28); }
+  100% { box-shadow: 0 0 0 8px rgb(217 148 20 / 0.18), 0 6px 16px rgb(22 33 52 / 0.28); }
 }
 @keyframes skeleton-shimmer {
   0% { background-position: 200% 0; }
