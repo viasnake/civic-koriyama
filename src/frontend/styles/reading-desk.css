@@ -8,11 +8,7 @@
 .news-feed .news-date-group {
   display: grid;
   gap: 8px;
-  animation: item-reveal 220ms var(--ease-out) both;
 }
-.news-feed .news-date-group:nth-of-type(2) { animation-delay: 35ms; }
-.news-feed .news-date-group:nth-of-type(3) { animation-delay: 70ms; }
-.news-feed .news-date-group:nth-of-type(4) { animation-delay: 105ms; }
 .news-feed .news-date-group + .news-date-group {
   margin-block-start: 22px;
 }
@@ -105,7 +101,6 @@
   background: var(--surface);
   box-shadow: var(--shadow-sm);
   overflow: hidden;
-  animation: item-reveal 210ms var(--ease-out) both;
 }
 .result-list article {
   padding: 15px 18px;
@@ -165,16 +160,8 @@
   font-weight: 750;
   text-decoration: none;
   box-shadow: var(--shadow-xs);
-  animation: item-reveal 220ms var(--ease-out) both;
   transition: border-color 160ms var(--ease), background-color 160ms var(--ease), color 160ms var(--ease), box-shadow 180ms var(--ease), transform 150ms var(--ease);
 }
-.search-directory__links a:nth-child(2) { animation-delay: 20ms; }
-.search-directory__links a:nth-child(3) { animation-delay: 40ms; }
-.search-directory__links a:nth-child(4) { animation-delay: 60ms; }
-.search-directory__links a:nth-child(5) { animation-delay: 80ms; }
-.search-directory__links a:nth-child(6) { animation-delay: 100ms; }
-.search-directory__links a:nth-child(7) { animation-delay: 120ms; }
-.search-directory__links a:nth-child(8) { animation-delay: 140ms; }
 .search-directory__links a:hover {
   border-color: var(--strong);
   background: var(--surface-hover);

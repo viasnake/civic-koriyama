@@ -158,14 +158,6 @@
   box-shadow: var(--shadow-sm);
   overflow: hidden;
 }
-.civic-notices li {
-  animation: item-reveal 220ms var(--ease-out) both;
-}
-.civic-notices li:nth-child(2) { animation-delay: 25ms; }
-.civic-notices li:nth-child(3) { animation-delay: 50ms; }
-.civic-notices li:nth-child(4) { animation-delay: 75ms; }
-.civic-notices li:nth-child(5) { animation-delay: 100ms; }
-.civic-notices li:nth-child(6) { animation-delay: 125ms; }
 .civic-notices li + li {
   border-top: 1px solid var(--line);
 }
@@ -224,8 +216,8 @@
   .civic-desk { gap: 14px; padding-block: 12px 24px; }
   .civic-directory { gap: 10px; }
   .civic-directory__topics {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: 1.42fr 1.12fr 0.86fr;
     gap: 6px;
     border: 0;
     border-radius: 0;
@@ -234,7 +226,7 @@
     overflow: visible;
   }
   .civic-directory__topics li {
-    flex: 1 0 auto;
+    min-width: 0;
   }
   .civic-directory__topics li + li {
     border-top: 0;
