@@ -2,13 +2,12 @@ import { lazy, Suspense } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ExternalLink, MapPin, Phone } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
+import { hasUnavailableAedSource } from "../../shared/aedLocations";
 import type { PlaceListData } from "../../shared/types";
+import { OfficialAedGuideLink } from "../components/OfficialAedGuideLink";
 import { CardSkeleton, Section, SectionError } from "../components/Section";
 import { formatPlaceCategory, googleMapsUrl } from "../lib/format";
 import { generatedFiles, getGeneratedJson } from "../lib/staticDataClient";
-
-const historicalAedSource = "https://www.city.koriyama.lg.jp/uploaded/attachment/1727.csv";
-const officialAedGuide = "https://www.city.koriyama.lg.jp/soshiki/70/7153.html";
 
 const PlaceMap = lazy(() => import("../components/PlaceMap"));
 
@@ -26,7 +25,7 @@ export default function Place() {
   const place = placeQuery.data;
   const mapsUrl = place ? googleMapsUrl(place) : undefined;
   const hasMap = place?.lat !== undefined && place?.lng !== undefined;
-  const hasUnavailableAedSource = place?.subcategory === "aed" && place.sourceUrl === historicalAedSource;
+  const unavailableAedSource = place ? hasUnavailableAedSource(place) : false;
 
   return (
     <div className="page page--place">
@@ -65,13 +64,13 @@ export default function Place() {
             <div>
               <dt>出典</dt>
               <dd>
-                {hasUnavailableAedSource ? "郡山市の旧AEDデータ（閲覧不可）" : place.sourceUrl
+                {unavailableAedSource ? "郡山市の旧AEDデータ（閲覧不可）" : place.sourceUrl
                   ? <a href={place.sourceUrl} target="_blank" rel="noreferrer">郡山市オープンデータ<span className="sr-only">（新しいタブで開きます）</span></a>
                   : "郡山市の公開情報"}
               </dd>
             </div>
-            {hasUnavailableAedSource ? (
-              <div><dt>関連情報</dt><dd><a href={officialAedGuide} target="_blank" rel="noreferrer">郡山市のAEDマップ案内<span className="sr-only">（新しいタブで開きます）</span></a></dd></div>
+            {unavailableAedSource ? (
+              <div><dt>関連情報</dt><dd><OfficialAedGuideLink /></dd></div>
             ) : null}
             <div><dt>位置</dt><dd>地図の位置は目安です</dd></div>
           </dl>

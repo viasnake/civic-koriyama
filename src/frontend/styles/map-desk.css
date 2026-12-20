@@ -41,6 +41,8 @@
 }
 @media (max-width: 359px) {
   .map-filter-bar p { font-size: .74rem; }
+  .map-detail-popover .detail-sheet--compact:has(.aed-guide-link) { padding-inline: 10px; }
+  .map-detail-popover .sheet-actions:has(.aed-guide-link) { column-gap: 8px; }
 }
 @media (max-width: 719px) and (min-height: 641px) {
   .page--map:not(:has(.map-desk__title)) .map-canvas { height: min(calc(100dvh - 190px - env(safe-area-inset-bottom, 0px)), 680px); }

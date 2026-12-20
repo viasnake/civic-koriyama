@@ -5,9 +5,11 @@ import { placesToFeatureCollection } from "../../src/shared/normalize";
 import type { Place } from "../../src/shared/types";
 
 const { aedId, facilityId } = centralLibraryAed;
+const historicalSource = "https://www.city.koriyama.lg.jp/uploaded/attachment/1727.csv";
 const aed: Place = {
   id: aedId, name: "Central Library", category: "safety", subcategory: "aed",
-  categoryLabel: "AED", categories: ["aed", "safety"], lat: 37.39374074, lng: 140.3742133
+  categoryLabel: "AED", categories: ["aed", "safety"], lat: 37.39374074, lng: 140.3742133,
+  phone: "024-123-4567", sourceUrl: historicalSource
 };
 const facility: Place = {
   id: facilityId, name: "Central Library", category: "facility", subcategory: "public_facilities",
@@ -55,13 +57,26 @@ test("legacy library AED link selects the AED without changing ordinary facility
 
   const detail = page.locator(".map-detail-popover");
   const chosen = (id: string) => page.locator(`[data-place-id="${id}"][aria-pressed="true"]`);
-  await page.goto(`/map?category=aed&selected=${facilityId}&view=map`);
-  await expect(detail.locator(".card-kicker")).toHaveText("AED");
-  await expect(chosen(aedId)).toHaveCount(1);
-  await expect(page.locator("[data-place-id]")).toHaveCount(1);
-  await expect(detail.getByRole("link", { name: /Google Maps/ })).toHaveAttribute("href", /37\.39374074/);
-  await expect(page.locator(".map-pin.is-selected")).toHaveCount(1);
-  expect(new URL(page.url()).searchParams.get("selected")).toBe(facilityId);
+  const guide = detail.getByRole("link", { name: /郡山市のAEDマップ案内/ });
+  for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(viewport);
+    await page.goto(`/map?category=aed&selected=${facilityId}&view=map`);
+    await expect(detail.locator(".card-kicker")).toHaveText("AED");
+    await expect(chosen(aedId)).toHaveCount(1);
+    await expect(page.locator("[data-place-id]")).toHaveCount(1);
+    await expect(detail.getByRole("link", { name: /Google Maps/ })).toHaveAttribute("href", /37\.39374074/);
+    await expect(detail.getByRole("link", { name: "024-123-4567" })).toHaveAttribute("href", "tel:024-123-4567");
+    await expect(guide).toHaveAttribute("href", "https://www.city.koriyama.lg.jp/soshiki/70/7153.html");
+    await expect(guide).toBeInViewport({ ratio: 1 });
+    await expect(page.locator(".map-pin.is-selected")).toHaveCount(1);
+    await expect(detail.locator("h2")).not.toBeFocused();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(viewport.width);
+    expect(new URL(page.url()).searchParams.get("selected")).toBe(facilityId);
+
+    await detail.getByRole("button", { name: "閉じる" }).click();
+    await expect(detail).toHaveCount(0);
+    await expect(page.locator(".map-canvas")).toBeFocused();
+  }
 
   await page.goto(`/map?category=aed&selected=${aedId}&view=map`);
   await expect(chosen(aedId)).toHaveCount(1);
@@ -70,6 +85,7 @@ test("legacy library AED link selects the AED without changing ordinary facility
     await page.goto(`/map?${category}selected=${facilityId}&view=map`);
     await expect(detail.locator(".card-kicker")).toContainText("Wi-Fi");
     await expect(chosen(facilityId)).toHaveCount(1);
+    await expect(guide).toHaveCount(0);
     await expect(detail.getByRole("link", { name: /Google Maps/ })).toHaveAttribute("href", /37\.393852/);
   }
 
@@ -86,10 +102,15 @@ test("legacy library AED link selects the AED without changing ordinary facility
     await expect(page.getByRole("heading", { name: place.name, level: 1 })).toBeVisible();
     await expect(page.getByRole("link", { name: /Google Maps/ })).toHaveAttribute("href", new RegExp(String(place.lat).replace(".", "\\.")));
   }
+
+  const otherSources = places.map((place) => place.id === aedId ? { ...place, sourceUrl: "https://example.test/current.csv" } : place);
+  await page.route("**/generated/places.json", (route) => route.fulfill({ json: { generated_at, places: otherSources, count: otherSources.length } }));
+  await page.goto(`/map?category=aed&selected=${aedId}&view=map`);
+  await expect(chosen(aedId)).toHaveCount(1);
+  await expect(guide).toHaveCount(0);
 });
 
 test("only the unavailable historical AED source is non-clickable and has separate official guidance", async ({ page }) => {
-  const historicalSource = "https://www.city.koriyama.lg.jp/uploaded/attachment/1727.csv";
   const otherSource = "https://example.test/public-data.csv";
   const sameSourceOtherDataset = { ...facility, id: "other-dataset", sourceUrl: historicalSource };
   const otherAed = { ...aed, id: "other-aed", sourceUrl: otherSource };
