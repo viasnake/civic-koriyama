@@ -789,6 +789,35 @@ test("map selection survives deterministic marker replacement stress without Lea
   expect(errors).toEqual([]);
 });
 
+test("map needs the search index only for a nonblank keyword and recovers when cleared", async ({ page }) => {
+  let indexRequests = 0;
+  await page.route("**/generated/search-index.json", (route) => {
+    indexRequests += 1;
+    return route.fulfill({ status: 503, body: "Unavailable" });
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  const facilityRows = page.locator("[data-place-id]");
+  const error = page.getByText("施設データを取得できませんでした。", { exact: true });
+  for (const suffix of ["", "&q=%20%20"]) {
+    await page.goto("/map?category=aed&view=list" + suffix);
+    await expect(facilityRows).toHaveCount(2);
+    await expect(error).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "検索語を解除" })).toHaveCount(0);
+    expect(indexRequests).toBe(0);
+  }
+
+  await page.goto("/map?category=aed&view=list&q=AED");
+  await expect(error).toBeVisible();
+  expect(indexRequests).toBeGreaterThan(0);
+  const failedRequests = indexRequests;
+
+  await page.getByRole("button", { name: "検索語を解除" }).click();
+  await expect(page).toHaveURL("/map?category=aed&view=list");
+  await expect(facilityRows).toHaveCount(2);
+  await expect(error).toHaveCount(0);
+  expect(indexRequests).toBe(failedRequests);
+});
+
 test("map free-text query keeps the search place set and URL view state", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/map?q=ごみ");
