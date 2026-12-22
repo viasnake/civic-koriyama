@@ -1,7 +1,9 @@
 import { ExternalLink, MapPin, Phone, X } from "lucide-react";
 import type { RefObject } from "react";
+import { hasUnavailableAedSource } from "../../shared/aedLocations";
 import type { Place } from "../../shared/types";
 import { formatPlaceCategory, googleMapsUrl } from "../lib/format";
+import { OfficialAedGuideLink } from "./OfficialAedGuideLink";
 
 type PlaceDetailSheetProps = {
   place?: Place;
@@ -76,6 +78,7 @@ export function PlaceDetailSheet({
               <ExternalLink aria-hidden="true" size={14} />
             </a>
           ) : null}
+          {hasUnavailableAedSource(place) ? <OfficialAedGuideLink className="text-link aed-guide-link" /> : null}
         </div>
       </aside>
     );
