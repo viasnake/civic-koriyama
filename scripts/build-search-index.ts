@@ -1,6 +1,8 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { mapEligiblePlaceIds } from "../src/shared/placeMap";
 import type {
+  FeatureCollection,
   NewsEntry,
   NewsListData,
   OfficialSite,
@@ -13,12 +15,20 @@ import { filterSearchTags, normalizeSearchText } from "../src/frontend/lib/searc
 const generatedDir = join(process.cwd(), "public", "generated");
 
 async function main(): Promise<void> {
-  const placesData = await readGenerated<PlaceListData>("places.json");
-  const newsData = await readGenerated<NewsListData>("news.json");
+  const [placesData, geojson, newsData] = await Promise.all([
+    readGenerated<PlaceListData>("places.json"),
+    readGenerated<FeatureCollection & { generated_at: string }>("places.geojson"),
+    readGenerated<NewsListData>("news.json")
+  ]);
+  if (!placesData.generated_at || placesData.generated_at !== geojson.generated_at) {
+    throw new Error("places.json and places.geojson must come from the same generation");
+  }
+  const eligibleIds = mapEligiblePlaceIds(placesData.places, geojson);
   const searchIndex: SearchIndexData = {
     generated_at: placesData.generated_at,
+    mapEligibilityIndexed: true,
     items: [
-      ...placesData.places.map(toPlaceSearchItem),
+      ...placesData.places.map((place) => toPlaceSearchItem(place, eligibleIds.has(place.id))),
       ...newsData.entries.map(toNewsSearchItem),
       ...(newsData.official_sites ?? []).map(toOfficialSiteSearchItem)
     ]
@@ -37,7 +47,7 @@ async function readGenerated<T>(name: string): Promise<T> {
   return JSON.parse(content) as T;
 }
 
-function toPlaceSearchItem(place: PlaceListData["places"][number]): SearchIndexItem {
+function toPlaceSearchItem(place: PlaceListData["places"][number], mapEligible: boolean): SearchIndexItem {
   const keywords = [
     place.phone
   ]
@@ -47,6 +57,7 @@ function toPlaceSearchItem(place: PlaceListData["places"][number]): SearchIndexI
   return {
     id: place.id,
     type: "place",
+    ...(mapEligible ? { mapEligible: true } : {}),
     name: place.name,
     category: place.subcategory ?? place.category,
     categoryLabel: place.categoryLabel,

@@ -44,9 +44,9 @@ const checks: Check[] = [
   {
     name: "search-index.json",
     validate: (value) =>
-      hasGeneratedAt(value) && Array.isArray(value.items)
+      hasGeneratedAt(value) && value.mapEligibilityIndexed === true && Array.isArray(value.items)
         ? undefined
-        : "search-index.json must include generated_at and items"
+        : "search-index.json must include generated_at, mapEligibilityIndexed: true and items"
   },
   {
     name: "build-meta.json",

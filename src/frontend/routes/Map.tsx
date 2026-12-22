@@ -3,6 +3,7 @@ import { ChevronRight, List, Map as MapIcon, MapPin, Phone } from "lucide-react"
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { centralLibraryAed } from "../../shared/aedLocations";
+import { mapEligiblePlaceIds } from "../../shared/placeMap";
 import type { FeatureCollection, Place, PlaceListData, SearchIndexData } from "../../shared/types";
 import MapCanvas from "../components/MapCanvas";
 import { PlaceDetailSheet } from "../components/PlaceDetailSheet";
@@ -11,7 +12,7 @@ import { placeCategories } from "../lib/constants";
 import { formatPlaceCategory } from "../lib/format";
 import { searchLocalItems } from "../lib/localSearch";
 import { largestUncoveredRect, type SafeRect } from "../lib/mapSafeArea";
-import { filterMapFeatures, mapEligiblePlaceIds, placeMatchesCategory } from "../lib/placeMatching";
+import { filterMapFeatures, placeMatchesCategory } from "../lib/placeMatching";
 import { generatedFiles, getGeneratedJson } from "../lib/staticDataClient";
 import { EMPTY_PREPARED_SEARCH_INDEX, prepareSearchIndex } from "../lib/searchMatcher";
 import "../styles/map-desk.css";
